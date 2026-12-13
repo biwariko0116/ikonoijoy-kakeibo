@@ -492,6 +492,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
 .leg-tools, .sh-tpl { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 .leg-tools select, .sh-tpl select, .sh-tpl input { flex: 1; min-width: 9em; }
 .shiori-sec > input { width: 100%; box-sizing: border-box; margin: 4px 0; }
+.sh-sug { position: absolute; z-index: 5; background: #fff; border: 1px solid var(--focus); border-radius: 12px; box-shadow: 0 8px 24px rgba(60,20,50,.18); overflow: hidden; max-height: 260px; overflow-y: auto; }
+.sh-sug[hidden] { display: none; }
+.sh-sug button { display: flex; gap: 8px; align-items: center; width: 100%; text-align: left; background: #fff; color: var(--ink); border: none; border-bottom: 1px solid var(--line); border-radius: 0; padding: 10px 12px; font-size: 15px; }
+.sh-sug button:last-child { border-bottom: none; }
+.sh-sug button:hover, .sh-sug button:focus { background: var(--bg-top); opacity: 1; }
 .sh-plan { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; }
 .sh-plan h4 { margin: 8px 0 4px; font-size: 13px; color: var(--accent); }
 .sh-plan h4:first-child { margin-top: 0; }
@@ -4580,6 +4585,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         </div>`;
     }
     function renderLegs() {
+      hideSug();
       ["go", "back"].forEach((dir) => {
         const legs = shioriCur[dir + "Legs"] || [];
         document.getElementById(dir === "go" ? "shGoLegs" : "shBackLegs").innerHTML = legs.map((l, i) => legHtml(l, dir, i)).join("");
@@ -4625,6 +4631,76 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       document.getElementById("shPlan").innerHTML = html;
       sec.hidden = false;
     }
+
+    // ----- 駅・空港の候補（1文字目から出す。ひらがなの読みでも探せる） -----
+    const SHINKANSEN_STATIONS = "東京|とうきょう 品川|しながわ 新横浜|しんよこはま 小田原|おだわら 熱海|あたみ 三島|みしま 新富士|しんふじ 静岡|しずおか 掛川|かけがわ 浜松|はままつ 豊橋|とよはし 三河安城|みかわあんじょう 名古屋|なごや 岐阜羽島|ぎふはしま 米原|まいばら 京都|きょうと 新大阪|しんおおさか 新神戸|しんこうべ 西明石|にしあかし 姫路|ひめじ 相生|あいおい 岡山|おかやま 新倉敷|しんくらしき 福山|ふくやま 新尾道|しんおのみち 三原|みはら 東広島|ひがしひろしま 広島|ひろしま 新岩国|しんいわくに 徳山|とくやま 新山口|しんやまぐち 厚狭|あさ 新下関|しんしものせき 小倉|こくら 博多|はかた 新鳥栖|しんとす 久留米|くるめ 筑後船小屋|ちくごふなごや 新大牟田|しんおおむた 新玉名|しんたまな 熊本|くまもと 新八代|しんやつしろ 新水俣|しんみなまた 出水|いずみ 川内|せんだい 鹿児島中央|かごしまちゅうおう 武雄温泉|たけおおんせん 嬉野温泉|うれしのおんせん 新大村|しんおおむら 諫早|いさはや 長崎|ながさき 上野|うえの 大宮|おおみや 小山|おやま 宇都宮|うつのみや 那須塩原|なすしおばら 新白河|しんしらかわ 郡山|こおりやま 福島|ふくしま 白石蔵王|しろいしざおう 仙台|せんだい 古川|ふるかわ くりこま高原|くりこまこうげん 一ノ関|いちのせき 水沢江刺|みずさわえさし 北上|きたかみ 新花巻|しんはなまき 盛岡|もりおか いわて沼宮内|いわてぬまくない 二戸|にのへ 八戸|はちのへ 七戸十和田|しちのへとわだ 新青森|しんあおもり 奥津軽いまべつ|おくつがるいまべつ 木古内|きこない 新函館北斗|しんはこだてほくと 雫石|しずくいし 田沢湖|たざわこ 角館|かくのだて 大曲|おおまがり 秋田|あきた 米沢|よねざわ 高畠|たかはた 赤湯|あかゆ かみのやま温泉|かみのやまおんせん 山形|やまがた 天童|てんどう さくらんぼ東根|さくらんぼひがしね 村山|むらやま 大石田|おおいしだ 新庄|しんじょう 熊谷|くまがや 本庄早稲田|ほんじょうわせだ 高崎|たかさき 上毛高原|じょうもうこうげん 越後湯沢|えちごゆざわ 浦佐|うらさ 長岡|ながおか 燕三条|つばめさんじょう 新潟|にいがた 安中榛名|あんなかはるな 軽井沢|かるいざわ 佐久平|さくだいら 上田|うえだ 長野|ながの 飯山|いいやま 上越妙高|じょうえつみょうこう 糸魚川|いといがわ 黒部宇奈月温泉|くろべうなづきおんせん 富山|とやま 新高岡|しんたかおか 金沢|かなざわ 小松|こまつ 加賀温泉|かがおんせん 芦原温泉|あわらおんせん 福井|ふくい 越前たけふ|えちぜんたけふ 敦賀|つるが";
+    const AIRPORTS = "新千歳|しんちとせ 函館|はこだて 旭川|あさひかわ 釧路|くしろ 女満別|めまんべつ 青森|あおもり 秋田|あきた 花巻|はなまき 仙台|せんだい 山形|やまがた 羽田|はねだ 成田|なりた 新潟|にいがた 富山|とやま 小松|こまつ 静岡|しずおか 中部国際（セントレア）|ちゅうぶこくさい,せんとれあ 伊丹（大阪）|いたみ,おおさか 関西|かんさい 神戸|こうべ 岡山|おかやま 広島|ひろしま 山口宇部|やまぐちうべ 出雲|いずも 米子|よなご 高松|たかまつ 松山|まつやま 高知|こうち 徳島|とくしま 福岡|ふくおか 北九州|きたきゅうしゅう 佐賀|さが 長崎|ながさき 熊本|くまもと 大分|おおいた 宮崎|みやざき 鹿児島|かごしま 那覇|なは";
+    const PLACE_LIST = [
+      ...SHINKANSEN_STATIONS.split(" ").map((x) => { const [n, r] = x.split("|"); return { name: n + "駅", reads: [r], kind: "🚄" }; }),
+      ...AIRPORTS.split(" ").map((x) => { const [n, r] = x.split("|"); return { name: n.replace(/（/, "空港（").replace(/^([^（]+)$/, "$1空港"), reads: r.split(","), kind: "✈️" }; })
+    ];
+    // よく使う駅・空港（候補の上のほうに出す）
+    const MAJOR_PLACES = new Set(("東京駅 品川駅 新横浜駅 名古屋駅 京都駅 新大阪駅 新神戸駅 岡山駅 広島駅 小倉駅 博多駅 熊本駅 鹿児島中央駅 上野駅 大宮駅 "
+      + "宇都宮駅 郡山駅 仙台駅 盛岡駅 新青森駅 高崎駅 新潟駅 長野駅 金沢駅 静岡駅 浜松駅 姫路駅 福島駅 富山駅 "
+      + "羽田空港 成田空港 伊丹空港（大阪） 関西空港 中部国際空港（セントレア） 新千歳空港 福岡空港 那覇空港 神戸空港 仙台空港").split(" "));
+    const toHira = (t) => String(t || "").replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+    function placeSuggestions(q) {
+      const k = toHira(q.trim()).replace(/(駅|えき|空港|くうこう)$/, "");
+      if (!k) return [];
+      // 自分が前に入れた場所・公演の会場も候補にする
+      const mine = new Map();
+      if (shioriCur && shioriCur.place) mine.set(shioriCur.place, { name: shioriCur.place, reads: [], kind: "📍" });
+      [...(shioriMap ? shioriMap.values() : [])].forEach((x) => ["goLegs", "backLegs"].forEach((d) => (x[d] || []).forEach((l) =>
+        [l.dep, l.arr].forEach((v) => { v = (v || "").trim(); if (v && !mine.has(v)) mine.set(v, { name: v, reads: [], kind: "🕘" }); }))));
+      const list = [...mine.values(), ...PLACE_LIST.filter((p) => !mine.has(p.name))];
+      const score = (p) => {
+        const n = toHira(p.name);
+        if (n.startsWith(k) || p.reads.some((r) => r.startsWith(k))) return 0;
+        if (k.length >= 2 && (n.includes(k) || p.reads.some((r) => r.includes(k)))) return 1;
+        return -1;
+      };
+      const rank = (p) => (p.kind === "📍" || p.kind === "🕘" ? 0 : MAJOR_PLACES.has(p.name) ? 1 : 2);
+      return list.map((p) => [score(p), rank(p), p]).filter(([sc, , p]) => sc >= 0 && p.name !== q.trim())
+        .sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 8).map(([, , p]) => p);
+    }
+    let sugInput = null;
+    function hideSug() { const b = document.getElementById("shSug"); if (b) b.hidden = true; sugInput = null; }
+    function showSug(input) {
+      const box = document.querySelector(".shiori-box");
+      let sug = document.getElementById("shSug");
+      if (!sug) {
+        sug = document.createElement("div"); sug.id = "shSug"; sug.className = "sh-sug"; sug.setAttribute("role", "listbox");
+        box.appendChild(sug);
+        // 押したとき入力欄からフォーカスが外れないようにして、候補を入れる
+        sug.addEventListener("mousedown", (e) => e.preventDefault());
+        sug.addEventListener("click", (e) => {
+          const b = e.target.closest("button[data-v]"); if (!b || !sugInput) return;
+          const inp = sugInput;
+          inp.blur();                       // 変換中の文字を確定させてから入れかえる
+          inp.value = b.dataset.v;
+          inp.dispatchEvent(new Event("input", { bubbles: true }));
+          hideSug();
+        });
+      }
+      const items = placeSuggestions(input.value);
+      if (!items.length) { hideSug(); return; }
+      sugInput = input;
+      sug.innerHTML = items.map((p) => `<button type="button" role="option" data-v="${escapeHtml(p.name)}"><span>${p.kind}</span>${escapeHtml(p.name)}</button>`).join("");
+      const br = box.getBoundingClientRect(), ir = input.getBoundingClientRect();
+      sug.style.left = (ir.left - br.left) + "px";
+      sug.style.width = ir.width + "px";
+      sug.style.top = (ir.bottom - br.top + box.scrollTop + 4) + "px";
+      sug.hidden = false;
+    }
+    ["shGoLegs", "shBackLegs"].forEach((wid) => {
+      const w = document.getElementById(wid);
+      const isPlace = (el) => el && (el.dataset.k === "dep" || el.dataset.k === "arr");
+      w.addEventListener("input", (e) => { if (isPlace(e.target)) showSug(e.target); });
+      w.addEventListener("compositionupdate", (e) => { if (isPlace(e.target)) setTimeout(() => showSug(e.target), 0); });
+      w.addEventListener("focusin", (e) => { if (isPlace(e.target) && e.target.value) showSug(e.target); });
+      w.addEventListener("focusout", (e) => { if (isPlace(e.target)) setTimeout(() => { if (document.activeElement !== sugInput) hideSug(); }, 150); });
+      w.addEventListener("keydown", (e) => { if (isPlace(e.target) && e.key === "Escape") { e.stopPropagation(); hideSug(); } });
+    });
 
     // ----- 持ち物テンプレ -----
     function myTemplates() { const t = shioriMap.get(TPL_ID); return (t && t.templates) || {}; }
@@ -4726,6 +4802,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
 
     async function closeShiori() {
       if (shioriDirty) await saveShioriNow();
+      hideSug();
       document.getElementById("shiori").hidden = true;
       shioriCur = null;
     }
