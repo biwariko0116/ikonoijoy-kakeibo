@@ -1383,6 +1383,26 @@ def correct_results(results: list, item: dict) -> int:
                 print(f"    締切の時刻を記事に合わせました: {a['name']} {a['end']} {a.get('endTime') or '時刻なし'} → {tm or '時刻なし'}")
                 a["endTime"] = tm
                 fixed += 1
+    # グッズ販売・物販のお知らせの記事からは、公演の予定を作らない（公演は公演・チケットの記事から作る）
+    # （グッズ販売の時間が公演の時間として入ってしまうため。例：≒JOY ツアーファイナルのグッズ販売の記事）
+    art_title = unicodedata.normalize("NFKC", item.get("rawText", ""))
+    if re.search(r"グッズ(?:販売|発売)|物販", art_title):
+        for ev in [e for e in results if e.get("type") == "公演" and e.get("kind") != "news"
+                   and not re.search(r"グッズ|物販", e.get("title", ""))]:
+            results.remove(ev)
+            print(f"    グッズ販売の記事なので、公演の予定は作りません: {ev.get('title')}")
+            fixed += 1
+    # 公演の時間が、開場・開演の書かれていない4時間を超える時間帯なら、グッズ販売などの営業時間なので空にする
+    for ev in results:
+        if ev.get("type") != "公演" or ev.get("kind") == "news":
+            continue
+        tm = unicodedata.normalize("NFKC", ev.get("time") or "")
+        m = re.match(r"^\s*(\d{1,2}):(\d{2})\s*[-~〜～]\s*(\d{1,2}):(\d{2})", tm)
+        if m and not re.search(r"開場|開演|部|回|OPEN|START", tm, re.I) \
+                and (int(m[3]) * 60 + int(m[4])) - (int(m[1]) * 60 + int(m[2])) > 240:
+            print(f"    公演の時間が営業時間のようなので空にしました: {ev.get('title')}（{ev['time']}）")
+            ev["time"] = ""
+            fixed += 1
     return fixed
 
 
