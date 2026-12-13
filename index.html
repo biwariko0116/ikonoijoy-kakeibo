@@ -479,6 +479,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
 .sh-foot button { white-space: nowrap; flex: none; }
 .sh-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; gap: 8px; }
 .sh-btn-row { margin-top: 8px; }
+.side-line { font-size: 0.86rem; margin-top: 3px; padding: 3px 8px; background: var(--bg-top); border-radius: 8px; display: inline-block; margin-right: 4px; }
 #myListCard .ml-lbl { display: block; font-size: 13px; color: var(--muted); margin: 4px 0; }
 #myListCard #mlName { width: 100%; box-sizing: border-box; }
 #myListCard .ml-def { display: flex; align-items: center; margin: 10px 0 6px; font-size: 14px; }
@@ -1392,7 +1393,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     // ===== 新しい版のお知らせ =====
     // スマホは前に読んだページを使い回すことがあるので、小さな version.txt だけを毎回取りにいき、
     // この画面の版と違えば「新しい版があります」を出す（version.txt は公開のたびに書きかえる）
-    const APP_VERSION = "20261213-171242";
+    const APP_VERSION = "20261213-172134";
     let lastUpdCheck = 0;
     async function checkUpdate() {
       if (Date.now() - lastUpdCheck < 10 * 60 * 1000) return;
@@ -3811,6 +3812,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
 
     function isSameEvent(a, b) {
       if (a.date !== b.date) return false;
+      // 公演と、その日の会場のグッズ販売などは別もの（あとで公演の中に入れる）
+      if (isSideEvent(a) !== isSideEvent(b)) return false;
       // 公式スケジュールと、ニュースから取った予定：記事番号が同じなら同じ予定
       if ((a.archive || b.archive) && detailKey(a.sourceUrl) && detailKey(a.sourceUrl) === detailKey(b.sourceUrl)) return true;
       // 公式スケジュールどうしは、もともと1件ずつ分かれているので、まとめない（昼公演と夜公演など）
@@ -4017,11 +4020,21 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       const nonRelease = [...new Set(evs.filter((e) => normalizeType(e.type) !== "発売").map((e) => cleanTitle(e.title || "")))].filter(Boolean);
       if (nonRelease.length) titles = nonRelease;
       if (titles.length <= 1) return titles[0] || "";
-      let pre = titles.reduce((a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return a.slice(0, i); });
-      pre = pre.replace(/[^\s」』）)盤]*$/, "");                       // 言葉の途中で切らない
-      const kinds = [...new Set(titles.map((t) => t.slice(pre.length).trim()).filter(Boolean))];
-      if (pre.trim().length < 4 || !kinds.length) return `${titles[0]} ほか`;
-      return `${pre.trim()}（${kinds.join("・")}）`;
+      const cut = (t) => t.replace(/[^\s」』）)盤]*$/, "");          // 言葉の途中で切らない
+      const common = (x, y) => { let i = 0; while (i < x.length && x[i] === y[i]) i++; return cut(x.slice(0, i)); };
+      // いちばん多くの予定に共通する頭の部分を探す（スプリングパーティーのように別の名前が混ざっていてもよい）
+      let pre = "", best = 1;
+      titles.forEach((x) => titles.forEach((y) => {
+        if (x === y) return;
+        const c = common(x, y);
+        if (c.trim().length < 6) return;
+        const n = titles.filter((t) => t.startsWith(c)).length;
+        if (n > best || (n === best && c.length > pre.length)) { pre = c; best = n; }
+      }));
+      if (!pre) return `${titles[0]} ほか`;
+      const grp = (evs[0] && evs[0].group) || "";
+      const kinds = [...new Set(titles.map((t) => (t.startsWith(pre) ? t.slice(pre.length) : t.replace(grp, "")).trim()).filter(Boolean))];
+      return kinds.length ? `${pre.trim()}（${kinds.join("・")}）` : pre.trim();
     }
 
     // 締切日 → [{ ev, app, dates }] の対応表（同じ申込はまとめ済み）
@@ -4038,11 +4051,60 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       return map;
     }
 
+    // ===== 公演の日の会場で行われるもの（グッズ販売・CD予約抽選会など）は、その公演の中に入れる =====
+    // 事前物販・通販・ポップアップストアや、くっつける先の公演が見つからないものは、別の予定のまま出す
+    const SIDE_GOODS_RE = /グッズ(?:販売|発売)?|物販|GOODS/i;
+    const SIDE_OTHER_RE = /CD予約|予約抽選会|予約会|スタンプ|展示|フォトスポット|フラワースタンド|ガチャ/;
+    const SIDE_NOT_RE = /事前|先行物販|通販|オンライン|EC|ポップアップ|POP ?UP|ストア|SHOP|ショップ|カフェ/i;
+    const normPlace = (p) => String(p || "").replace(/^[^・]{2,4}[都道府県]・/, "").replace(/[\s　・（）()]/g, "").toLowerCase();
+    function isSideEvent(ev) {
+      if (ev.kind === "my") return false;
+      const t = cleanTitle(ev.title || "");
+      if (SIDE_NOT_RE.test(t)) return false;
+      if (SIDE_GOODS_RE.test(t)) return true;
+      return SIDE_OTHER_RE.test(t) && !/お話し?会|撮影会|サイン会|握手|ミーグリ/.test(t.replace(SIDE_OTHER_RE, ""));
+    }
+    function samePlace(a, b) {
+      const x = normPlace(a), y = normPlace(b);
+      if (!x || !y) return false;
+      return x.includes(y) || y.includes(x) || longestCommon(x, y) >= 5;
+    }
+    function sideLabel(side, host) {
+      const t = cleanTitle(side.title || ""), h = cleanTitle(host.title || "");
+      // 「ツーショット撮影会 グッズ販売」のように、前の部分が公演・イベントの名前に入っていれば「グッズ販売」だけにする
+      const m = t.match(/^(.*?)[\s　]*((?:グッズ(?:販売|発売)?|物販|CD予約抽選会|予約抽選会)[^\s　]*)$/);
+      if (m && m[1].trim().length >= 2 && h.includes(m[1].trim())) return m[2];
+      let i = 0; while (i < t.length && t[i] === h[i]) i++;
+      const rest = t.slice(i).replace(/^[\s　・、]+/, "");
+      return i >= 4 && rest ? rest : t;
+    }
+    function attachSides(list) {
+      const sides = list.filter(isSideEvent);
+      if (!sides.length) return list;
+      const hosts = list.filter((e) => !sides.includes(e) && e.kind !== "my" && ["公演", "イベント"].includes(normalizeType(e.type)));
+      const attached = new Set();
+      sides.forEach((sd) => {
+        const cands = hosts.filter((h) => (h.group === sd.group || eventGroups(h).some((g) => eventGroups(sd).includes(g))) &&
+          (samePlace(sd.place, h.place) || titlesSimilar(cleanTitle(sd.title).replace(SIDE_GOODS_RE, "").replace(SIDE_OTHER_RE, ""), h.title)));
+        if (!cands.length) return;
+        // 公演を先に、名前がよく似ているものを先に
+        const score = (h) => (normalizeType(h.type) === "公演" ? 0 : 1) * 2 + (titlesSimilar(sd.title, h.title) ? 0 : 1);
+        const host = cands.sort((a, b) => score(a) - score(b))[0];
+        host.sides = [...(host.sides || []), { icon: SIDE_GOODS_RE.test(cleanTitle(sd.title)) ? "🛍️" : "📌", label: sideLabel(sd, host),
+          time: sd.time || "", place: samePlace(sd.place, host.place) ? "" : sd.place || "", sourceUrl: sd.sourceUrl || "", id: sd.id }];
+        attached.add(sd);
+      });
+      return list.filter((e) => !attached.has(e));
+    }
+    function sidesHtml(ev) {
+      return (ev.sides || []).map((x) => `<div class="side-line">${x.icon} ${escapeHtml(x.label)}${x.time ? `　${escapeHtml(x.time)}` : ""}${x.place ? `（${escapeHtml(x.place)}）` : ""}${x.sourceUrl ? renderSafeUrlLink(x.sourceUrl) : ""}</div>`).join("");
+    }
+
     function eventsOnDate(dateStr) {
-      const off = mergeDuplicates([...officialEvents.filter((ev) => {
+      const off = attachSides(mergeDuplicates([...officialEvents.filter((ev) => {
         const [start, end] = displayRange(ev);
         return start <= dateStr && dateStr <= end && passesFilter(ev, false);
-      }), ...(archiveByDate[dateStr] || []).filter((ev) => passesFilter(ev, false))]).map((ev) => ({ ...ev, kind: "official" }));
+      }), ...(archiveByDate[dateStr] || []).filter((ev) => passesFilter(ev, false))]).map((ev) => ({ ...ev, kind: "official" })));
 
       const mine = myEvents
         .filter((ev) => ev.date === dateStr && passesFilter(ev, true))
@@ -4158,7 +4220,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         evs.forEach((ev) => {
           const g = genreOf(ev), going = goingIds.has(ev.id);
           row(`${groupClass(ev.group)}${ev.kind === "my" ? " my" : ""}${going ? " going" : ""}`, ev.time || "",
-            `${going ? "★" : ""}${g ? g.icon + " " : ""}${cleanTitle(ev.title)}${ev.place ? `（${ev.place}）` : ""}`,
+            `${going ? "★" : ""}${g ? g.icon + " " : ""}${cleanTitle(ev.title)}${ev.place ? `（${ev.place}）` : ""}${(ev.sides || []).map((x) => `　${x.icon}${x.label}`).join("")}`,
             `${ev.group ? "[" + ev.group + "] " : ""}${ev.title || ""}`);
         });
         dls.forEach(({ ev, app, label }) => row(`dl ${groupClass(ev.group)}`, app.endTime || "", `〆 ${app.name}：${label || cleanTitle(ev.title)}`));
@@ -4387,6 +4449,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
           </div>
           ${ev.parts ? partsHtml(ev) : memberHtml ? `<div style="margin-top:2px;">${memberHtml}</div>` : ""}
           <div class="hint">${sub}</div>
+          ${sidesHtml(ev)}
           ${ev.kind === "my" ? "" : getApps(ev).map(appLineHtml).join("")}
           ${ev.check ? `<div class="check-note">⚠ 要確認：${escapeHtml(ev.check)}</div>` : ""}
         `;
