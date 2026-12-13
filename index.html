@@ -1084,6 +1084,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         : null;
       // テレビ番組（「TBS系『CDTVライブ！ライブ！』」など）は、名前に「ライブ」があってもテレビ
       if (/系[「『]|TBS|NHK|フジテレビ|テレビ朝日|日本テレビ|テレビ東京|CDTV|MUSIC STATION|ミュージックステーション/i.test(title)) return GENRES.find((x) => x.key === "テレビ");
+      // 雑誌（「LoveLive!Days 12月号」など）は、名前に「Live」があっても雑誌・本
+      if (/月号|増刊|雑誌|写真集|MOOK|ムック/i.test(title)) return GENRES.find((x) => x.key === "雑誌・本");
       // インスタライブ・SHOWROOM などは、名前に「ライブ」があっても配信
       if (/インスタ|Instagram|SHOWROOM|YouTube|TikTok|ABEMA|ニコ生|ツイキャス|17LIVE|リスパ|Pococha|ミクチャ|生配信|ライブ配信|LIVE配信/i.test(title)) return GENRES.find((x) => x.key === "配信・Web");
       const g = GENRES.find((x) => (!pool || pool.includes(x.key)) && x.re.test(title));
@@ -2568,7 +2570,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     }
     // 公演の一覧に入れない予定（お渡し会・お話し会・生写真・申込の受付など）
     // 名前に「ライブ」「コンサート」があっても公演ではないもの（サイン会・テレビ番組・配信・申込の受付など）
-    const NOT_LIVE_RE = /お渡し会|生写真|お話し?会|握手|サイン会|撮影会|ツーショット|ミーグリ|受付|先行|抽選|申込|申し込み|販売|リセール|グッズ|ニアジョイ会|イコラブ会|ノイミー会|配信|放送|オンライン|テレビ|ラジオ|観覧|系「|TBS|NHK|CDTV|MUSIC STATION|ミュージックステーション|インスタ|Instagram|SHOWROOM|YouTube|TikTok|ABEMA|ニコ生|ツイキャス|17LIVE|リスパ|Pococha|ミクチャ|生配信|ライブ配信|LIVE配信/i;
+    const NOT_LIVE_RE = /お渡し会|生写真|お話し?会|握手|サイン会|撮影会|ツーショット|ミーグリ|受付|先行|抽選|申込|申し込み|販売|リセール|グッズ|ニアジョイ会|イコラブ会|ノイミー会|配信|放送|オンライン|テレビ|ラジオ|観覧|系「|TBS|NHK|CDTV|MUSIC STATION|ミュージックステーション|インスタ|Instagram|SHOWROOM|YouTube|TikTok|ABEMA|ニコ生|ツイキャス|17LIVE|リスパ|Pococha|ミクチャ|生配信|ライブ配信|LIVE配信|月号|増刊|雑誌|写真集|MOOK|ムック|チャンネル|テレ朝/i;
     // 名前に「ライブ」などがあれば公演とみなすもの（「6thシングル発売記念 スペシャルライブ」など）
     const MAYBE_LIVE_RE = /発売記念/;
     // 会場がお店・展示なら、名前にライブとあってもライブではない（ポップアップストア・展示会など）
