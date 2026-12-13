@@ -1447,7 +1447,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     // ===== 新しい版のお知らせ =====
     // スマホは前に読んだページを使い回すことがあるので、小さな version.txt だけを毎回取りにいき、
     // この画面の版と違えば「新しい版があります」を出す（version.txt は公開のたびに書きかえる）
-    const APP_VERSION = "20261213-173441";
+    const APP_VERSION = "20261213-174436";
     let lastUpdCheck = 0;
     async function checkUpdate() {
       if (Date.now() - lastUpdCheck < 10 * 60 * 1000) return;
@@ -4191,7 +4191,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       const t = cleanTitle(side.title || ""), h = cleanTitle(host.title || "");
       // 「ツーショット撮影会 グッズ販売」のように、前の部分が公演・イベントの名前に入っていれば「グッズ販売」だけにする
       const m = t.match(/^(.*?)[\s　]*((?:グッズ(?:販売|発売)?|物販|CD予約抽選会|予約抽選会)[^\s　]*)$/);
-      if (m && m[1].trim().length >= 2 && h.includes(m[1].trim())) return m[2];
+      const nosp = (x) => x.replace(/[\s　]/g, "").replace(/^(?:[＝=]LOVE|≠ME|≒JOY)/, "");   // 空白やグループ名の違いは気にしない
+      if (m && m[1].trim().length >= 2 && nosp(h).includes(nosp(m[1]))) return m[2];
       let i = 0; while (i < t.length && t[i] === h[i]) i++;
       const rest = t.slice(i).replace(/^[\s　・、]+/, "");
       return i >= 4 && rest ? rest : t;
