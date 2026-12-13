@@ -476,15 +476,15 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
 
   <main>
     <div class="tabs">
-      <button class="tab-btn active" data-tab="kakeibo">家計簿</button>
-      <button class="tab-btn" data-tab="calendar">カレンダー</button>
+      <button class="tab-btn" data-tab="kakeibo">家計簿</button>
+      <button class="tab-btn active" data-tab="calendar">カレンダー</button>
       <button class="tab-btn" data-tab="search">検索</button>
       <button class="tab-btn" data-tab="news">お知らせ</button>
       <button class="tab-btn" data-tab="going">参戦予定・使い方</button>
     </div>
 
     <!-- 家計簿タブ -->
-    <section id="kakeibo" class="panel active">
+    <section id="kakeibo" class="panel">
       <div class="grid-2">
         <div class="card">
           <h2 id="expFormTitle">推し活支出を記録</h2>
@@ -753,7 +753,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     </section>
 
     <!-- カレンダータブ -->
-    <section id="calendar" class="panel">
+    <section id="calendar" class="panel active">
       <div class="card">
         <div class="cal-header">
           <button id="prevMonthBtn" type="button" class="secondary small" aria-label="前の月">＜<span class="pc-text"> 前月</span></button>
@@ -1247,6 +1247,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === name));
     }
     document.querySelectorAll(".tab-btn").forEach((btn) => btn.addEventListener("click", () => showTab(btn.dataset.tab)));
+    // 最初に開く画面はカレンダー（oshi_startTab があればその画面）
+    try { const st = localStorage.getItem("oshi_startTab"); if (st && document.getElementById(st)) showTab(st); } catch {}
 
     // ===== ログイン =====
     // ポップアップがブロックされたとき（スマホに多い）はリダイレクト方式に切り替える
