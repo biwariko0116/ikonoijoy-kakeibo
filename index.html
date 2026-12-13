@@ -477,6 +477,27 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
 .sh-add input { flex: 1; }
 .sh-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; gap: 8px; }
 .sh-btn-row { margin-top: 8px; }
+.legs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.leg { min-width: 0; }
+.leg { position: relative; background: var(--bg-top); border: 1px solid var(--line); border-radius: 14px; padding: 10px 10px 8px; }
+.leg-modes { display: flex; gap: 4px; overflow-x: auto; padding: 0 0 6px; margin-right: 26px; scrollbar-width: none; }
+.leg-modes::-webkit-scrollbar { display: none; }
+.leg-modes button { flex: none; background: #fff; color: var(--ink); border: 1px solid var(--line); padding: 4px 9px; font-size: 13px; }
+.leg-modes button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.leg-grid, .hotel-grid { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: center; margin: 6px 0; }
+.leg-grid .full { grid-column: 2 / 4; }
+.leg-lbl { font-size: 12px; font-weight: 700; color: var(--muted); }
+.leg input, .leg select, .hotel-grid input, .hotel-grid select { min-width: 0; width: 100%; box-sizing: border-box; background: #fff; }
+.leg .leg-del { position: absolute; top: 6px; right: 6px; background: none; border: none; color: #aaa; font-size: 16px; padding: 2px 6px; }
+.leg-tools, .sh-tpl { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.leg-tools select, .sh-tpl select, .sh-tpl input { flex: 1; min-width: 9em; }
+.shiori-sec > input { width: 100%; box-sizing: border-box; margin: 4px 0; }
+.sh-plan { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; }
+.sh-plan h4 { margin: 8px 0 4px; font-size: 13px; color: var(--accent); }
+.sh-plan h4:first-child { margin-top: 0; }
+.sh-plan .pl { display: grid; grid-template-columns: 3.2em 1fr; gap: 6px; font-size: 14px; padding: 3px 0; line-height: 1.45; }
+.sh-plan .pl b { font-variant-numeric: tabular-nums; }
+.sh-plan .pl.ev { font-weight: 700; color: var(--accent); }
 .sh-open { font-size: 0.9rem !important; padding: 7px 16px !important; }
 .tab-btn { position: relative; }
 .new-dot { display: inline-block; margin-left: 4px; background: #ff3d7f; color: #fff; font-size: 9px; font-weight: 700; line-height: 1; padding: 2px 4px; border-radius: 999px; vertical-align: top; }
@@ -973,15 +994,50 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       <button type="button" id="shClose" class="tour-skip">閉じる ✕</button>
       <div id="shHead" class="shiori-head"></div>
       <div id="shBody">
-        <div class="shiori-sec"><h3>🚄 行き</h3><textarea id="shGo" rows="2" placeholder="例：のぞみ 8:00 京都 → 10:15 東京"></textarea></div>
-        <div class="shiori-sec"><h3>🏠 帰り</h3><textarea id="shBack" rows="2" placeholder="例：夜行バス 22:30 東京駅 八重洲口"></textarea></div>
-        <div class="shiori-sec"><h3>🏨 泊まるところ</h3><textarea id="shHotel" rows="2" placeholder="例：○○ホテル（チェックイン15時・予約番号は予約メールに）"></textarea></div>
+        <div class="shiori-sec" id="shPlanSec" hidden><h3>🗓 旅程</h3><div id="shPlan" class="sh-plan"></div></div>
+        <div class="shiori-sec">
+          <h3>🚄 行き</h3>
+          <div id="shGoLegs" class="legs" data-dir="go"></div>
+          <div class="leg-tools">
+            <button type="button" class="small sh-addleg" data-dir="go">＋ 乗り物を足す</button>
+            <select id="shCopyFrom" aria-label="前のしおりからコピー"></select>
+          </div>
+          <textarea id="shGo" rows="1" placeholder="メモ（乗り場・予約番号など）"></textarea>
+        </div>
+        <div class="shiori-sec">
+          <h3>🏠 帰り</h3>
+          <div id="shBackLegs" class="legs" data-dir="back"></div>
+          <div class="leg-tools">
+            <button type="button" class="small sh-addleg" data-dir="back">＋ 乗り物を足す</button>
+            <button type="button" class="small secondary" id="shReverse">↩ 行きを逆にして入れる</button>
+          </div>
+          <textarea id="shBack" rows="1" placeholder="メモ（乗り場・予約番号など）"></textarea>
+        </div>
+        <div class="shiori-sec">
+          <h3>🏨 泊まるところ</h3>
+          <input id="shHotelName" type="text" maxlength="60" placeholder="ホテルの名前">
+          <div class="hotel-grid">
+            <span class="leg-lbl">IN</span><select id="shHotelInDay" class="sh-day"></select><input id="shHotelInTime" type="time">
+            <span class="leg-lbl">OUT</span><select id="shHotelOutDay" class="sh-day"></select><input id="shHotelOutTime" type="time">
+          </div>
+          <input id="shHotelNo" type="text" maxlength="60" placeholder="予約番号（任意）">
+          <textarea id="shHotel" rows="1" placeholder="メモ（住所・最寄り駅など）"></textarea>
+        </div>
         <div class="shiori-sec"><h3>👭 いっしょに行く人・待ち合わせ</h3><textarea id="shMeet" rows="2" placeholder="例：〇〇ちゃんと 国際展示場駅の改札 16:00"></textarea></div>
         <div class="shiori-sec"><h3>📝 メモ</h3><textarea id="shMemo" rows="3" placeholder="例：物販は朝10時から／ご飯はここに行きたい"></textarea></div>
         <div class="shiori-sec">
           <h3>✅ 持ち物 <span id="shCount" class="hint"></span></h3>
           <div id="shItems"></div>
           <div class="sh-add"><input id="shNewItem" type="text" maxlength="40" placeholder="持ち物を足す"><button type="button" id="shAddItem" class="small">足す</button></div>
+          <div class="sh-tpl">
+            <select id="shTplSel" aria-label="テンプレ"></select>
+            <button type="button" id="shTplAdd" class="small">まとめて足す</button>
+            <button type="button" id="shTplDel" class="small secondary" hidden>このマイテンプレを消す</button>
+          </div>
+          <div class="sh-tpl">
+            <input id="shTplName" type="text" maxlength="20" placeholder="マイテンプレの名前（例：いつもの遠征）">
+            <button type="button" id="shTplSave" class="small secondary">今の持ち物を保存</button>
+          </div>
         </div>
         <div class="sh-foot">
           <span id="shStatus" class="hint"></span>
@@ -4396,7 +4452,19 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       "チケット（電子チケットのアプリ・スマホの充電）", "本人確認書類（身分証）", "ペンライト・予備の電池",
       "推しタオル・うちわ", "モバイルバッテリー・充電ケーブル", "財布・交通系IC", "交通・宿の予約の確認", "雨具・防寒具"
     ];
-    const SHIORI_FIELDS = { go: "shGo", back: "shBack", hotel: "shHotel", meet: "shMeet", memo: "shMemo" };
+    const SHIORI_FIELDS = { go: "shGo", back: "shBack", hotel: "shHotel", meet: "shMeet", memo: "shMemo",
+      hotelName: "shHotelName", hotelNo: "shHotelNo", hotelInDay: "shHotelInDay", hotelInTime: "shHotelInTime", hotelOutDay: "shHotelOutDay", hotelOutTime: "shHotelOutTime" };
+    const LEG_MODES = [["shinkansen", "🚄", "新幹線"], ["train", "🚃", "電車"], ["plane", "✈️", "飛行機"], ["bus", "🚌", "バス"],
+      ["nightbus", "🌙", "夜行バス"], ["car", "🚗", "車"], ["other", "🚶", "その他"]];
+    const SHIORI_TEMPLATES = {
+      "基本": null,
+      "日帰り": ["チケット（電子チケットのアプリ・スマホの充電）", "本人確認書類（身分証）", "ペンライト・予備の電池", "推しタオル・うちわ", "モバイルバッテリー・充電ケーブル", "財布・交通系IC", "帰りの電車・バスの時刻の確認"],
+      "泊まり遠征": ["着替え", "パジャマ・部屋着", "洗面用具・スキンケア", "コンセント用の充電器", "常備薬", "宿の予約の確認", "グッズ用の折りたたみバッグ"],
+      "夏・野外": ["帽子", "日焼け止め", "汗ふきタオル", "飲み物・塩分タブレット", "冷感グッズ", "レインコート"],
+      "冬": ["カイロ", "マフラー・手袋", "厚手の上着（ロッカー代も）", "リップクリーム"]
+    };
+    const TPL_ID = "__tpl";   // マイテンプレを入れておく場所（しおりと同じ束に入れる）
+    const DAY_OFFSETS = [[-2, "2日前"], [-1, "前日"], [0, "当日"], [1, "翌日"], [2, "2日後"]];
     let shioriMap = null, shioriUid = null, shioriParts = 1, shioriCur = null, shioriTimer = null, shioriDirty = false;
 
     // 参戦予定の「遠征しおり」ボタン。しおりを読み込んだあとなら、持ち物の進み具合も出す
@@ -4477,6 +4545,111 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         ${ev && ev.sourceUrl ? `<div class="sh-line">${renderSafeUrlLink(ev.sourceUrl)}</div>` : ""}`;
     }
 
+    // ----- 行き・帰り（乗り物ごと） -----
+    function dayLabel(off) {
+      const name = (DAY_OFFSETS.find(([o]) => o === Number(off)) || [0, "当日"])[1];
+      const base = shioriCur && shioriCur.date;
+      if (!base) return name;
+      const d = new Date(base + "T00:00:00"); d.setDate(d.getDate() + Number(off || 0));
+      return `${name}（${d.getMonth() + 1}/${d.getDate()}）`;
+    }
+    function dayShort(off) {   // 選ぶ欄用の短い書き方（当日 12/19）
+      return dayLabel(off).replace(/（(.*)）/, " $1");
+    }
+    function dayOptions(sel) {
+      return DAY_OFFSETS.map(([o]) => `<option value="${o}" ${Number(sel || 0) === o ? "selected" : ""}>${escapeHtml(dayShort(o))}</option>`).join("");
+    }
+    function newLeg(dir) {
+      const prev = (shioriCur[dir + "Legs"] || []).slice(-1)[0];
+      return { mode: prev ? prev.mode : "shinkansen", depDay: prev ? prev.arrDay : (dir === "go" ? 0 : 0), depTime: "", dep: prev ? prev.arr : "",
+        arrDay: prev ? prev.arrDay : 0, arrTime: "", arr: "", name: "", seat: "" };
+    }
+    function legHtml(leg, dir, i) {
+      const a = (k) => `data-dir="${dir}" data-i="${i}" data-k="${k}"`;
+      return `
+        <div class="leg">
+          <button type="button" class="leg-del" ${a("del")} aria-label="この乗り物を消す">✕</button>
+          <div class="leg-modes">${LEG_MODES.map(([m, ic, nm]) => `<button type="button" class="${leg.mode === m ? "on" : ""}" ${a("mode")} data-v="${m}">${ic} ${nm}</button>`).join("")}</div>
+          <div class="leg-grid">
+            <span class="leg-lbl">出発</span><select ${a("depDay")} class="sh-day">${dayOptions(leg.depDay)}</select><input type="time" ${a("depTime")} value="${escapeHtml(leg.depTime || "")}">
+            <span></span><input class="full" type="text" maxlength="40" ${a("dep")} value="${escapeHtml(leg.dep || "")}" placeholder="出発するところ（例：京都駅）">
+            <span class="leg-lbl">到着</span><select ${a("arrDay")} class="sh-day">${dayOptions(leg.arrDay)}</select><input type="time" ${a("arrTime")} value="${escapeHtml(leg.arrTime || "")}">
+            <span></span><input class="full" type="text" maxlength="40" ${a("arr")} value="${escapeHtml(leg.arr || "")}" placeholder="着くところ（例：東京駅）">
+            <span></span><input type="text" maxlength="30" ${a("name")} value="${escapeHtml(leg.name || "")}" placeholder="便名"><input type="text" maxlength="30" ${a("seat")} value="${escapeHtml(leg.seat || "")}" placeholder="座席">
+          </div>
+        </div>`;
+    }
+    function renderLegs() {
+      ["go", "back"].forEach((dir) => {
+        const legs = shioriCur[dir + "Legs"] || [];
+        document.getElementById(dir === "go" ? "shGoLegs" : "shBackLegs").innerHTML = legs.map((l, i) => legHtml(l, dir, i)).join("");
+      });
+      // 前のしおりからコピー（行き・帰りに乗り物が入っているしおりだけ）
+      const others = [...shioriMap.values()].filter((x) => x.id !== shioriCur.id && x.id !== TPL_ID && ((x.goLegs || []).length || (x.backLegs || []).length))
+        .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      const sel = document.getElementById("shCopyFrom");
+      sel.innerHTML = `<option value="">📋 前のしおりから行き・帰りをコピー</option>` + others.map((x) =>
+        `<option value="${escapeHtml(x.id)}">${escapeHtml((x.date || "").slice(5).replace("-", "/"))} ${escapeHtml(x.title || "")}</option>`).join("");
+      sel.hidden = !others.length;
+      renderPlan();
+    }
+    function fillDaySelects() {
+      ["shHotelInDay", "shHotelOutDay"].forEach((id) => { document.getElementById(id).innerHTML = dayOptions(0); });
+    }
+
+    // ----- 旅程（入れた内容を日ごと・時間順に並べる） -----
+    function renderPlan() {
+      const c = shioriCur, rows = [];
+      const icon = (m) => (LEG_MODES.find(([k]) => k === m) || ["", "🚶"])[1];
+      const val = (id) => document.getElementById(id).value.trim();
+      ["go", "back"].forEach((dir) => (c[dir + "Legs"] || []).forEach((l) => {
+        if (!l.dep && !l.arr && !l.depTime && !l.arrTime && !l.name) return;
+        const extra = [l.name, l.seat].filter(Boolean).join("・");
+        const arrDiff = Number(l.arrDay || 0) !== Number(l.depDay || 0) ? `${dayLabel(l.arrDay).replace(/（.*/, "")} ` : "";
+        rows.push({ day: Number(l.depDay || 0), time: l.depTime || "",
+          text: `${icon(l.mode)} ${l.dep || "？"} → ${l.arrTime ? `${arrDiff}${l.arrTime.replace(/^0/, "")} ` : ""}${l.arr || "？"}${extra ? `（${extra}）` : ""}` });
+      }));
+      const ev = c.time ? (String(c.time).match(/\d{1,2}:\d{2}/) || [""])[0] : "";
+      rows.push({ day: 0, time: ev.padStart(5, "0"), text: `🎤 ${c.title || "公演"}${c.time ? `（${c.time}）` : ""}`, ev: true });
+      const hn = val("shHotelName");
+      if (hn || val("shHotelInTime")) rows.push({ day: Number(val("shHotelInDay") || 0), time: val("shHotelInTime"), text: `🏨 チェックイン ${hn}` });
+      if (val("shHotelOutTime")) rows.push({ day: Number(val("shHotelOutDay") || 0), time: val("shHotelOutTime"), text: `🏨 チェックアウト ${hn}` });
+      const sec = document.getElementById("shPlanSec");
+      if (rows.length < 2) { sec.hidden = true; return; }
+      rows.sort((a, b) => a.day - b.day || (a.time || "99").localeCompare(b.time || "99"));
+      let html = "", lastDay = null;
+      rows.forEach((r) => {
+        if (r.day !== lastDay) { html += `<h4>${escapeHtml(dayLabel(r.day))}</h4>`; lastDay = r.day; }
+        html += `<div class="pl ${r.ev ? "ev" : ""}"><b>${escapeHtml(r.time ? r.time.replace(/^0/, "") : "")}</b><span>${escapeHtml(r.text)}</span></div>`;
+      });
+      document.getElementById("shPlan").innerHTML = html;
+      sec.hidden = false;
+    }
+
+    // ----- 持ち物テンプレ -----
+    function myTemplates() { const t = shioriMap.get(TPL_ID); return (t && t.templates) || {}; }
+    function renderTplSelect(keep) {
+      const mine = myTemplates();
+      const sel = document.getElementById("shTplSel");
+      sel.innerHTML = `<option value="">📋 テンプレから持ち物を足す</option>`
+        + Object.keys(SHIORI_TEMPLATES).map((k) => `<option value="p:${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("")
+        + (Object.keys(mine).length ? `<optgroup label="マイテンプレ">${Object.keys(mine).map((k) => `<option value="m:${escapeHtml(k)}">⭐ ${escapeHtml(k)}</option>`).join("")}</optgroup>` : "");
+      if (keep && [...sel.options].some((o) => o.value === keep)) sel.value = keep;
+      document.getElementById("shTplDel").hidden = !sel.value.startsWith("m:");
+    }
+    function tplItems(v) {
+      if (v.startsWith("p:")) return SHIORI_TEMPLATES[v.slice(2)] || SHIORI_DEFAULT_ITEMS;
+      if (v.startsWith("m:")) return myTemplates()[v.slice(2)] || [];
+      return [];
+    }
+    async function saveTemplates(mutate, msg) {
+      const t = shioriMap.get(TPL_ID) || { id: TPL_ID, templates: {} };
+      mutate(t.templates);
+      shioriMap.set(TPL_ID, t);
+      try { await writeShiori(); setShioriStatus(msg); }
+      catch (e) { setShioriStatus("保存できませんでした（通信を確認してください）"); }
+    }
+
     function renderShioriItems() {
       const items = shioriCur.items;
       document.getElementById("shItems").innerHTML = items.map((it, i) => `
@@ -4502,6 +4675,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       if (!shioriCur || !shioriDirty) return;
       shioriDirty = false;
       Object.entries(SHIORI_FIELDS).forEach(([k, id]) => { shioriCur[k] = document.getElementById(id).value.slice(0, 2000); });
+      shioriCur.hotelInDay = Number(shioriCur.hotelInDay || 0); shioriCur.hotelOutDay = Number(shioriCur.hotelOutDay || 0);
       shioriCur.updatedAt = new Date().toISOString();
       shioriMap.set(shioriCur.id, JSON.parse(JSON.stringify(shioriCur)));
       try {
@@ -4535,9 +4709,15 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         : { id, items: SHIORI_DEFAULT_ITEMS.map((t) => ({ t, done: false })) };
       if (!Array.isArray(shioriCur.items)) shioriCur.items = [];
       if (ev) Object.assign(shioriCur, { title: cleanTitle(ev.title || ""), date: ev.date || "", time: ev.time || "", place: ev.place || "", group: ev.group || "" });
+      ["goLegs", "backLegs"].forEach((k) => { if (!Array.isArray(shioriCur[k])) shioriCur[k] = []; });
       shioriDirty = false;
       document.getElementById("shHead").innerHTML = shioriEventHead(ev, shioriCur);
-      Object.entries(SHIORI_FIELDS).forEach(([k, fid]) => { document.getElementById(fid).value = shioriCur[k] || ""; });
+      fillDaySelects();
+      Object.entries(SHIORI_FIELDS).forEach(([k, fid]) => { document.getElementById(fid).value = shioriCur[k] ?? (fid.endsWith("Day") ? "0" : ""); });
+      if (!saved) document.getElementById("shHotelOutDay").value = "1";
+      renderLegs();
+      renderTplSelect();
+      document.getElementById("shTplName").value = "";
       document.getElementById("shNewItem").value = "";
       document.getElementById("shDelete").hidden = !saved;
       renderShioriItems();
@@ -4556,7 +4736,88 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         if (b) openShiori(b.dataset.id);
       });
     });
-    Object.values(SHIORI_FIELDS).forEach((fid) => document.getElementById(fid).addEventListener("input", () => shioriChanged()));
+    Object.values(SHIORI_FIELDS).forEach((fid) => {
+      const el = document.getElementById(fid);
+      el.addEventListener("input", () => { if (fid.startsWith("shHotel")) renderPlan(); shioriChanged(); });
+      el.addEventListener("change", () => { if (fid.startsWith("shHotel")) renderPlan(); shioriChanged(); });
+    });
+    // 乗り物の入力
+    ["shGoLegs", "shBackLegs"].forEach((wid) => {
+      const box = document.getElementById(wid);
+      const legOf = (el) => shioriCur && (shioriCur[el.dataset.dir + "Legs"] || [])[Number(el.dataset.i)];
+      box.addEventListener("input", (e) => {
+        const leg = legOf(e.target); if (!leg || !e.target.dataset.k) return;
+        leg[e.target.dataset.k] = e.target.dataset.k.endsWith("Day") ? Number(e.target.value) : e.target.value;
+        renderPlan(); shioriChanged();
+      });
+      box.addEventListener("change", (e) => {
+        const leg = legOf(e.target); if (!leg || !e.target.dataset.k) return;
+        leg[e.target.dataset.k] = e.target.dataset.k.endsWith("Day") ? Number(e.target.value) : e.target.value;
+        renderPlan(); shioriChanged(400);
+      });
+      box.addEventListener("click", (e) => {
+        const b = e.target.closest("button[data-k]"); if (!b || !shioriCur) return;
+        const list = shioriCur[b.dataset.dir + "Legs"], i = Number(b.dataset.i);
+        if (b.dataset.k === "del") list.splice(i, 1);
+        else if (b.dataset.k === "mode") list[i].mode = b.dataset.v;
+        renderLegs(); shioriChanged(400);
+      });
+    });
+    document.querySelectorAll(".sh-addleg").forEach((b) => b.addEventListener("click", () => {
+      if (!shioriCur) return;
+      const list = shioriCur[b.dataset.dir + "Legs"];
+      if (list.length >= 8) { setShioriStatus("乗り物は8つまでです"); return; }
+      list.push(newLeg(b.dataset.dir));
+      renderLegs(); shioriChanged(400);
+      const boxes = document.querySelectorAll(`#${b.dataset.dir === "go" ? "shGoLegs" : "shBackLegs"} .leg`);
+      const last = boxes[boxes.length - 1]; if (last) last.querySelector("input[type=time]").focus();
+    }));
+    // 行きを逆にして帰りに入れる（時刻は空にする）
+    document.getElementById("shReverse").addEventListener("click", () => {
+      if (!shioriCur) return;
+      if (!shioriCur.goLegs.length) { setShioriStatus("先に行きの乗り物を入れてください"); return; }
+      if (shioriCur.backLegs.length && !confirm("帰りに入っている乗り物を、行きを逆にしたものに入れかえますか？")) return;
+      shioriCur.backLegs = [...shioriCur.goLegs].reverse().map((l) => ({ mode: l.mode, depDay: 0, depTime: "", dep: l.arr || "", arrDay: 0, arrTime: "", arr: l.dep || "", name: "", seat: "" }));
+      renderLegs(); shioriChanged(400);
+    });
+    // 前のしおりから行き・帰りをコピー（日付・時刻・便名はそのまま。あとで直す）
+    document.getElementById("shCopyFrom").addEventListener("change", (e) => {
+      const src = shioriMap.get(e.target.value); e.target.value = "";
+      if (!src || !shioriCur) return;
+      if ((shioriCur.goLegs.length || shioriCur.backLegs.length) && !confirm("今の行き・帰りを、コピーしたものに入れかえますか？")) return;
+      shioriCur.goLegs = JSON.parse(JSON.stringify(src.goLegs || []));
+      shioriCur.backLegs = JSON.parse(JSON.stringify(src.backLegs || []));
+      renderLegs(); shioriChanged(400);
+      setShioriStatus("コピーしました。時刻や便名を直してください");
+    });
+    // 持ち物テンプレ
+    document.getElementById("shTplSel").addEventListener("change", (e) => { document.getElementById("shTplDel").hidden = !e.target.value.startsWith("m:"); });
+    document.getElementById("shTplAdd").addEventListener("click", () => {
+      const v = document.getElementById("shTplSel").value;
+      if (!v || !shioriCur) { setShioriStatus("テンプレを選んでください"); return; }
+      const have = new Set(shioriCur.items.map((x) => x.t));
+      const add = tplItems(v).filter((t) => !have.has(t)).slice(0, Math.max(0, 60 - shioriCur.items.length));
+      add.forEach((t) => shioriCur.items.push({ t, done: false }));
+      renderShioriItems(); shioriChanged(400);
+      setShioriStatus(add.length ? `${add.length}個足しました` : "もう全部入っています");
+    });
+    document.getElementById("shTplSave").addEventListener("click", async () => {
+      const name = document.getElementById("shTplName").value.trim().slice(0, 20);
+      if (!name) { setShioriStatus("マイテンプレの名前を入れてください"); document.getElementById("shTplName").focus(); return; }
+      if (!shioriCur || !shioriCur.items.length) { setShioriStatus("持ち物が入っていません"); return; }
+      if (Object.keys(myTemplates()).length >= 10 && !(name in myTemplates())) { setShioriStatus("マイテンプレは10個までです"); return; }
+      if (name in myTemplates() && !confirm(`「${name}」を今の持ち物で上書きしますか？`)) return;
+      const items = shioriCur.items.map((x) => x.t);
+      await saveTemplates((t) => { t[name] = items; }, `マイテンプレ「${name}」を保存しました`);
+      document.getElementById("shTplName").value = "";
+      renderTplSelect("m:" + name);
+    });
+    document.getElementById("shTplDel").addEventListener("click", async () => {
+      const v = document.getElementById("shTplSel").value;
+      if (!v.startsWith("m:") || !confirm(`マイテンプレ「${v.slice(2)}」を消しますか？`)) return;
+      await saveTemplates((t) => { delete t[v.slice(2)]; }, "マイテンプレを消しました");
+      renderTplSelect();
+    });
     document.getElementById("shItems").addEventListener("change", (e) => {
       const i = Number(e.target.dataset.i);
       if (e.target.type !== "checkbox" || !shioriCur || !shioriCur.items[i]) return;
