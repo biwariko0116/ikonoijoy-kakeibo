@@ -1126,7 +1126,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       "2shot": { per: 2, set: 2, ship: 700, label: "ツーショット", not: "≠ME" },
       "sign": { per: 3, set: 3, ship: 0, label: "サイン会", not: "≠ME" },
       "talk": { per: 1, ship: 700, label: "お話し会", normal: true, not: "≠ME" },
-      "noime": { per: 1, ship: 0, label: "≠ME盤イベント", normal: true, only: "≠ME" }
+      "noime": { per: 1, ship: 990, label: "≠ME盤イベント", normal: true, only: "≠ME" }   // キャラアニ：送料は1口ごとに990円（おまとめ可）
     };
     const wayFits = (way, cd) => Boolean(way && cd && (!way.only || way.only === cd.group) && way.not !== cd.group);
     // 選べる種類：買い方によって、届く組み合わせ（Type A・B など）や通常盤だけにする
@@ -2356,7 +2356,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       { id: "cat_me09", group: "≠ME", name: "≠ME 9thシングル『夏が来たから』", date: "2024-08-28", types: [{ name: "Type A", price: 1800 }, { name: "Type B", price: 1650 }, { name: "Type C", price: 1800 }, { name: "≠ME盤", price: 1100, serial: false }] },
       { id: "cat_me10", group: "≠ME", name: "≠ME 10thシングル『モブノデレラ』", date: "2025-04-30", types: [{ name: "Type A", price: 1800 }, { name: "Type B", price: 1800 }, { name: "Type C", price: 1800 }, { name: "≠ME盤", price: 1100, serial: false }] },
       { id: "cat_me11", group: "≠ME", name: "≠ME 11thシングル『排他的ファイター』", date: "2025-12-10", types: [{ name: "Type A", price: 1800 }, { name: "Type B", price: 1800 }, { name: "Type C", price: 1800 }, { name: "≠ME盤", price: 1100, serial: false }] },
-      { id: "cat_me13", group: "≠ME", name: "≠ME 13thシングル『君の青に成る』", date: "2027-02-03", types: [{ name: "Type A", price: 1800 }, { name: "Type B", price: 1800 }, { name: "Type C", price: 1800 }, { name: "≠ME盤", price: 1100, serial: false }] },
+      { id: "cat_me13", group: "≠ME", name: "≠ME 13thシングル『君の青に成る』", date: "2027-02-03", types: [{ name: "Type A", price: 1800 }, { name: "Type B", price: 1800 }, { name: "Type C", price: 1800 }, { name: "≠ME盤", price: 1200, serial: false }] },  // キャラアニ：販売価格1,200円（税込）
       { id: "cat_joya1", group: "≒JOY", name: "≒JOY 1stミニアルバム『きっと、絶対、絶対』", date: "2024-01-17", types: [{ name: "Type A", price: 3300 }, { name: "Type B", price: 3300 }, { name: "Type C", price: 1650 }] },
       { id: "cat_joy01", group: "≒JOY", name: "≒JOY 1stシングル『体育館ディスコ』", date: "2024-06-12", types: [{ name: "Type A", price: 1650 }, { name: "Type B", price: 1650 }, { name: "Type C", price: 1650 }, { name: "Type D", price: 2200 }, { name: "Type E", price: 1100, serial: false }] },
       { id: "cat_joy02", group: "≒JOY", name: "≒JOY 2ndシングル『初恋シンデレラ』", date: "2024-10-16", types: [{ name: "Type A", price: 1650 }, { name: "Type B", price: 1650 }, { name: "Type C", price: 1650 }, { name: "Type D", price: 1100, serial: false }] },
