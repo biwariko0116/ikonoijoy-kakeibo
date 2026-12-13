@@ -2490,6 +2490,7 @@
     function cleanSeats(list) {
       const junk = (n) => /[「」『』]|=LOVE|＝LOVE|≠ME|≒JOY|[にでをはが]$/.test(n) || String(n).length > 14;
       const out = [];
+      list = list.map((p) => ({ ...p, name: String(p.name || "").replace(/^【[^】]*】\s*/, "") || "指定席" }));
       list.forEach((p) => {
         if (!junk(p.name)) out.push(p);
         else if (!list.some((q) => q !== p && !junk(q.name) && q.price === p.price)) out.push({ ...p, name: "指定席" });
@@ -2684,7 +2685,7 @@
       renderLivePicker();
       $("expSeatHint").textContent = !ev ? "" : !prices.length
         ? "この公演のチケット代はまだ見つかっていません。1枚の値段を入れてください。"
-        : prices.length > 1 ? "席の種類が違うときは選び直してください。" : "";
+        : prices.length > 1 ? ($("expSeat").value ? "席の種類が違うときは選び直してください。" : "席の種類を選ぶと、金額が入ります。") : "";
       liveAmount();
     }
     function liveAmount() {
@@ -2714,7 +2715,10 @@
       if (ev) expSplitter.suggestGroup(ev.group);
       $("expSeat").value = "";
       updateExpLive();
-      const first = livePrices(ev)[0];
+      // 先に選んでおく席：ふつうの席（一般・指定・通常）があればそれ。1種類だけならそれ。迷うときは選んでもらう
+      const ps = livePrices(ev);
+      const first = ps.find((x) => /一般|通常|全席指定|指定席/.test(x.name) && !/注釈|見切れ|バック|プレミアム|特殊|スイート|VIP|SS/i.test(x.name))
+        || (ps.length === 1 ? ps[0] : null);
       if (first) $("expSeat").value = first.name;
       else if (liveAutoPrice && $("expTicketPrice").value === liveAutoPrice) {
         // 値段がわからない公演に変えたら、前の公演の値段は消す（自分で入れた値段は残す）
