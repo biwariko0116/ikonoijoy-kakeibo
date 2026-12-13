@@ -1,0 +1,10 @@
+# 秘密のファイル・報告は絶対に上げない
+serviceAccountKey.json
+gemini_api_key.txt
+gemini_api_key
+報告一覧.txt
+*.lock
+__pycache__/
+# 実行中に覚えること（GitHub のキャッシュに保存する）
+*.json
+!requirements.txt
