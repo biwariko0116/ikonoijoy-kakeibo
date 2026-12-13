@@ -6,7 +6,7 @@ on:
   schedule:
     # 時刻は世界標準時（日本時間 −9時間）で書く決まりです
     # 日本時間の 7時〜翌0時は毎時17分ごろ、夜中は 3時17分ごろの1回だけ
-    # （GitHub が混んでいると数分〜十数分遅れます。1日1回の見直しは0時台の実行で行います）
+    # （GitHub が混んでいると数分〜十数分遅れます。1日1回の見直しは17時台の実行で行います）
     - cron: "17 0-15,22,23 * * *"   # 日本時間 9時〜24時台・7時・8時
     - cron: "17 18 * * *"           # 日本時間 3時
   workflow_dispatch:        # 「Run workflow」ボタンで手動でも動かせる
@@ -33,6 +33,7 @@ jobs:
       PYTHONIOENCODING: utf-8
       OLLAMA_FALLBACK: "0"  # GitHub には Ollama がないので使わない
       SKIP_REPORTS: "1"     # 利用者の報告はログに出さない（パソコンで集める）
+      REVIEW_HOUR: "17"     # 1日1回の見直しは、17時より後の最初の実行（17時17分ごろ）で行う
     steps:
       - name: プログラムを取ってくる
         uses: actions/checkout@v4
