@@ -2549,7 +2549,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         if (!junk(p.name)) out.push(p);
         else if (!list.some((q) => q !== p && !junk(q.name) && q.price === p.price)) out.push({ ...p, name: "指定席" });
       });
-      return out.filter((p, i) => out.findIndex((q) => q.name === p.name) === i);
+      // ふつうの席（通常・一般・指定）を先に、そのほかは高い順に並べる
+      const normal = (n) => /一般|通常|全席指定|指定席/.test(n) && !/注釈|見切れ|バック|プレミアム|特殊|スイート|VIP|SS/i.test(n);
+      return out.filter((p, i) => out.findIndex((q) => q.name === p.name) === i)
+        .sort((a, b) => (normal(b.name) - normal(a.name)) || (b.price - a.price));
     }
     function livePrices(ev) { return cleanSeats(livePricesRaw(ev)); }
     function livePricesRaw(ev) {
