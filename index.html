@@ -3652,6 +3652,15 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       // 公式スケジュールどうしは、もともと1件ずつ分かれているので、まとめない（昼公演と夜公演など）
       if (a.archive && b.archive) return false;
       if (differentKinds(a.title, b.title)) return false;
+      // 公式スケジュールとニュースの予定：同じグループ・同じ日の、同じ種類のイベント（お話し会・撮影会・サイン会）で、
+      // 何枚目のシングルか・オンラインかどうかも同じなら、同じ予定
+      // （「6thシングル『ロックスター様』forTUNE music限定オンライン個別お話し会」と「6thシングル発売記念 オンライン個別お話し会」など）
+      if (a.archive !== b.archive && a.group === b.group) {
+        const kind = (t) => (/お話し?会|ミーグリ/.test(t) ? "talk" : /撮影会|ツーショット|チェキ/.test(t) ? "photo" : /サイン会/.test(t) ? "sign" : "");
+        const no = (t) => (String(t).normalize("NFKC").match(/(\d+)(?:st|nd|rd|th)\s*(?:シングル|アルバム)/i) || [])[1] || "";
+        const ka2 = kind(a.title), na = no(a.title), nb = no(b.title);
+        if (ka2 && ka2 === kind(b.title) && /オンライン/.test(a.title) === /オンライン/.test(b.title) && (!na || !nb || na === nb)) return true;
+      }
       // 同じ記事・同じ日・同じ時間なら、予定名が違っても同じ予定
       const norm = (t) => String(t || "").replace(/[\s　]/g, "");
       if (a.sourceUrl && a.sourceUrl === b.sourceUrl && norm(a.time) && norm(a.time) === norm(b.time)) return true;
