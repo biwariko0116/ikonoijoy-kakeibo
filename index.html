@@ -2733,6 +2733,7 @@
       const ev = currentLive(), p = livePrices(ev).find((x) => x.name === $("expSeat").value);
       if (p) { $("expTicketPrice").value = String(p.price); liveAutoPrice = String(p.price); }
       renderSeatChips();
+      if (p && livePrices(ev).length > 1) $("expSeatHint").textContent = "席の種類が違うときは選び直してください。";
       liveAmount();
     });
     ["expTicketPrice", "expTicketCount", "expTicketFee"].forEach((id) => $(id).addEventListener("input", liveAmount));
