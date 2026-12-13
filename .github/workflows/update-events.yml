@@ -1,0 +1,98 @@
+# 公式サイトの予定を1時間に1回集めて、Firestore に保存する
+# プログラム本体は collector ブランチにあります（このファイルだけ main に置く決まりです）
+name: 予定の自動更新
+
+on:
+  schedule:
+    - cron: "17 * * * *"   # 毎時17分ごろ（GitHub が混んでいると数分〜十数分遅れます）
+  workflow_dispatch:        # 「Run workflow」ボタンで手動でも動かせる
+    inputs:
+      options:
+        description: "追加のオプション（ふだんは空のまま。例：--check、--live-prices）"
+        required: false
+        default: ""
+
+concurrency:
+  group: update-events      # 前の実行が終わるまで、次は待つ（2つ同時に動かない）
+  cancel-in-progress: false
+
+permissions:
+  contents: write           # 1日1回、動いた印を collector ブランチに残すため
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TZ: Asia/Tokyo
+      PYTHONUNBUFFERED: "1"
+      PYTHONIOENCODING: utf-8
+      OLLAMA_FALLBACK: "0"  # GitHub には Ollama がないので使わない
+      SKIP_REPORTS: "1"     # 利用者の報告はログに出さない（パソコンで集める）
+    steps:
+      - name: プログラムを取ってくる
+        uses: actions/checkout@v4
+        with:
+          ref: collector
+
+      - name: Python を用意する
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 必要なものを入れる
+        run: |
+          pip install -r requirements.txt
+          python -m playwright install --with-deps chromium
+
+      - name: 前回までに覚えたことを戻す
+        uses: actions/cache/restore@v4
+        with:
+          path: "*.json"
+          key: state-${{ github.run_id }}
+          restore-keys: state-
+
+      - name: 秘密鍵を置く
+        env:
+          SA_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          if [ -z "$SA_JSON" ]; then echo "Secrets に FIREBASE_SERVICE_ACCOUNT がありません"; exit 1; fi
+          printf '%s' "$SA_JSON" > serviceAccountKey.json
+
+      - name: 公式スケジュールを初めて集める（最初の1回だけ・15分くらい）
+        run: |
+          if ! grep -q '"complete": true' history_cache.json 2>/dev/null; then
+            python collect_history.py
+          else
+            echo "集め済みなので飛ばします"
+          fi
+
+      - name: 予定を更新する
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          EXTRA_OPTIONS: ${{ inputs.options }}
+        run: python fetch_events.py $EXTRA_OPTIONS
+
+      - name: 秘密鍵を消す
+        if: always()
+        run: rm -f serviceAccountKey.json
+
+      - name: 覚えたことを保存する
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: "*.json"
+          key: state-${{ github.run_id }}
+
+      - name: 動いた印を残す（1日1回。60日止まると自動実行が止まるのを防ぐ）
+        if: always()
+        run: |
+          date +%Y-%m-%d > last_run.txt
+          if ! git diff --quiet -- last_run.txt 2>/dev/null || [ -z "$(git ls-files last_run.txt)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
+            git add last_run.txt
+            git commit -m "自動更新 $(date +%Y-%m-%d)"
+            git push origin HEAD:collector
+          fi
