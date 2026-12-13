@@ -905,11 +905,14 @@
       collection,
       doc,
       getDoc,
+      getDocs,
       setDoc,
       deleteDoc,
       onSnapshot,
       query,
-      orderBy
+      orderBy,
+      runTransaction,
+      getCountFromServer
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -1248,15 +1251,9 @@
       if (!ok) return;
 
       try {
-        for (const x of localExp) {
-          await setDoc(doc(db, "users", uid, "expenses", x.id), x);
-        }
-        for (const ev of localEv) {
-          await setDoc(doc(db, "users", uid, "myEvents", ev.id), ev);
-        }
-        for (const id of localGoing) {
-          await setDoc(doc(db, "users", uid, "going", id), { going: true, updated: new Date().toISOString() });
-        }
+        for (const x of localExp) await cloudPut("expenses", x);
+        for (const ev of localEv) await cloudPut("myEvents", ev);
+        for (const id of localGoing) await cloudPut("going", { id, going: true, updated: new Date().toISOString() });
         ["oshi_expenses", "oshi_myEvents", "oshi_going"].forEach((k) => localStorage.removeItem(k));
         alert("クラウドへの移行が完了しました！");
       } catch (e) {
@@ -1342,13 +1339,26 @@
       archiveState[id] = "loading";
       archiveLoading++;
       try {
-        const first = await getDoc(doc(db, "officialEvents", `archive_${id}`));
-        if (first.exists()) {
-          const texts = [first.data().data];
-          for (let i = 2; i <= Number(first.data().parts || 1); i++) {
-            const more = await getDoc(doc(db, "officialEvents", `archive_${id}_${i}`));
-            if (more.exists()) texts.push(more.data().data);
+        // ブラウザに保存してあれば読み取りを使わない（終わった年は7日、今年と来年は6時間ごとに読み直す）
+        const cacheKey = `oshi_archive_${id}`, ttl = year < Number(todayStr.slice(0, 4)) ? 7 * 86400000 : 6 * 3600000;
+        let texts = null;
+        try {
+          const c = JSON.parse(localStorage.getItem(cacheKey) || "null");
+          if (c && Date.now() - c.at < ttl && Array.isArray(c.texts)) texts = c.texts;
+        } catch {}
+        if (!texts) {
+          texts = [];
+          const first = await getDoc(doc(db, "officialEvents", `archive_${id}`));
+          if (first.exists()) {
+            texts.push(first.data().data);
+            for (let i = 2; i <= Number(first.data().parts || 1); i++) {
+              const more = await getDoc(doc(db, "officialEvents", `archive_${id}_${i}`));
+              if (more.exists()) texts.push(more.data().data);
+            }
           }
+          try { localStorage.setItem(cacheKey, JSON.stringify({ at: Date.now(), texts })); } catch {}  // いっぱいなら保存しない
+        }
+        {
           texts.flatMap((t) => JSON.parse(t)).forEach(([mmdd, cat, title, num]) => {
             const date = `${year}-${mmdd.slice(0, 2)}-${mmdd.slice(2)}`;
             (archiveByDate[date] = archiveByDate[date] || []).push({
@@ -1381,6 +1391,152 @@
       return m ? `${m[1]}/${m[2]}` : "";
     }
 
+    // ===== クラウド保存：記録は種類ごとに「束」（1つのデータ）にまとめる =====
+    // 1件ずつのデータだと、開くたびに記録の数だけ読み取りが数えられる（Firebase の無料枠を使い切る）。
+    // 束なら、記録が何件あっても1回で読める。前のデータ（1件ずつ）は消さずに残しておく（予備）。
+    const PACK = "__pack";
+    const PACK_PART_CHARS = 250000;   // 1つのデータは1MBまで（日本語は1文字3バイトなので余裕を持つ）
+    const PACK_COLS = ["expenses", "myEvents", "going"];
+    let packMode = true;              // 束が使えない（データベースのルールで拒否など）ときは false → 前のやり方
+    const packCache = {};             // 種類 → { items: Map(id→記録), legacy: Set(前のデータのid), parts }
+
+    const packRef = (uid, col, i = 0) => doc(db, "users", uid, col, i ? `${PACK}_${i}` : PACK);
+    function parsePack(text, head) {
+      const arr = text ? JSON.parse(text) : [];
+      return { items: new Map(arr.map((x) => [x.id, x])), legacy: new Set(head.legacy ? JSON.parse(head.legacy) : []), parts: Number(head.parts || 1) };
+    }
+    function packFields(pack) {
+      const text = JSON.stringify([...pack.items.values()]);
+      const chunks = [];
+      for (let i = 0; i < text.length; i += PACK_PART_CHARS) chunks.push(text.slice(i, i + PACK_PART_CHARS));
+      if (!chunks.length) chunks.push("");
+      return { chunks, head: { v: 1, data: chunks[0], parts: chunks.length, count: pack.items.size,
+        legacy: JSON.stringify([...pack.legacy]), updatedAt: new Date().toISOString() } };
+    }
+    // 束を書きかえる（2台で同時に書いても消えないよう、読み直してから書く）
+    async function packUpdate(col, mutate) {
+      const uid = currentUser.uid;
+      let after = null;
+      await runTransaction(db, async (tx) => {
+        const hs = await tx.get(packRef(uid, col));
+        if (!hs.exists()) throw Object.assign(new Error("まだ束がありません"), { code: "pack-missing" });
+        const head = hs.data(), oldParts = Number(head.parts || 1);
+        let text = head.data || "";
+        for (let i = 1; i < oldParts; i++) { const ps = await tx.get(packRef(uid, col, i)); text += ps.exists() ? ps.data().data || "" : ""; }
+        const pack = parsePack(text, head);
+        after = mutate(pack);
+        const { chunks, head: nh } = packFields(pack);
+        tx.set(packRef(uid, col), nh);
+        for (let i = 1; i < chunks.length; i++) tx.set(packRef(uid, col, i), { data: chunks[i] });
+        for (let i = chunks.length; i < oldParts; i++) tx.delete(packRef(uid, col, i));
+      });
+      return after;
+    }
+    // はじめて開いたとき：前のデータ（1件ずつ）を読んで束を作る（この1回だけ、記録の数だけ読む）
+    async function migrateToPack(uid, col) {
+      const snap = await getDocs(collection(db, "users", uid, col));
+      const docs = snap.docs.filter((d) => !d.id.startsWith("__"));
+      const pack = { items: new Map(docs.map((d) => [d.id, { id: d.id, ...d.data() }])), legacy: new Set(docs.map((d) => d.id)) };
+      const { chunks, head } = packFields(pack);
+      for (let i = 1; i < chunks.length; i++) await setDoc(packRef(uid, col, i), { data: chunks[i] });
+      await setDoc(packRef(uid, col), head);
+    }
+    // 古い画面（束を知らない版）で記録が足された・消されたときのために、1日1回だけ件数を確かめる
+    async function checkLegacy(uid, col, pack) {
+      const key = `oshi_legacyCheck_${uid}_${col}`;
+      try {
+        if (Date.now() - Number(localStorage.getItem(key) || 0) < 86400000) return;
+        localStorage.setItem(key, String(Date.now()));
+      } catch {}
+      const agg = await getCountFromServer(collection(db, "users", uid, col));
+      if (agg.data().count - pack.parts === pack.legacy.size) return;
+      const snap = await getDocs(collection(db, "users", uid, col));
+      const docs = snap.docs.filter((d) => !d.id.startsWith("__")), ids = new Set(docs.map((d) => d.id));
+      await packUpdate(col, (p) => {
+        docs.forEach((d) => { if (!p.legacy.has(d.id)) { p.legacy.add(d.id); if (!p.items.has(d.id)) p.items.set(d.id, { id: d.id, ...d.data() }); } });
+        [...p.legacy].forEach((id) => { if (!ids.has(id)) { p.legacy.delete(id); p.items.delete(id); } });
+      });
+    }
+    // 束を見張る。中身が変わるたびに apply(記録の一覧) を呼ぶ
+    function watchPack(uid, col, apply, onFail) {
+      let migrating = false;
+      return onSnapshot(packRef(uid, col), async (snap) => {
+        try {
+          if (!snap.exists()) {
+            if (migrating) return;
+            migrating = true;
+            await migrateToPack(uid, col);   // 書き終わると、もう一度ここが呼ばれる
+            return;
+          }
+          const head = snap.data();
+          let text = head.data || "";
+          for (let i = 1; i < Number(head.parts || 1); i++) {
+            const ps = await getDoc(packRef(uid, col, i));
+            text += ps.exists() ? ps.data().data || "" : "";
+          }
+          const pack = parsePack(text, head);
+          packCache[col] = pack;
+          apply([...pack.items.values()]);
+          checkLegacy(uid, col, pack).catch((e) => console.warn("前のデータの確認に失敗:", col, e.message));
+        } catch (e) { onFail(e); }
+      }, onFail);
+    }
+    // 束で保存・削除する（束が使えないときは、前のやり方で1件ずつ）
+    async function cloudPut(col, item) {
+      const uid = currentUser.uid;
+      if (packMode) {
+        try { return await packUpdate(col, (p) => { p.items.set(item.id, item); }); }
+        catch (e) { if (e.code !== "pack-missing") throw e; }
+      }
+      const { id, ...data } = item;
+      return setDoc(doc(db, "users", uid, col, item.id), col === "going" ? data : item);
+    }
+    async function cloudDel(col, id) {
+      const uid = currentUser.uid;
+      if (packMode) {
+        try {
+          const wasLegacy = await packUpdate(col, (p) => { p.items.delete(id); return p.legacy.delete(id); });
+          if (wasLegacy) await deleteDoc(doc(db, "users", uid, col, id));   // 予備のデータも消す（件数を合わせるため）
+          return;
+        } catch (e) { if (e.code !== "pack-missing") throw e; }
+      }
+      return deleteDoc(doc(db, "users", uid, col, id));
+    }
+
+    // ログインした人の記録を見張る（束 → だめなら前のやり方）
+    function applyExpenses(list) { setRecords(list); renderExpenses(); renderCds(); }
+    function applyMyEvents(list) {
+      myEvents = [...list].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+      renderCalendar(); renderDayEvents(); renderGoingList();
+    }
+    function applyGoing(ids) {
+      goingIds = new Set(ids);
+      ensureArchiveForGoing(); renderCalendar(); renderDayEvents(); renderGoingList(); renderDeadlineList();
+    }
+    function startLegacyListeners(uid) {
+      unsubUser.push(onSnapshot(query(collection(db, "users", uid, "expenses"), orderBy("date", "desc")),
+        (snap) => applyExpenses(snap.docs.map((d) => ({ id: d.id, ...d.data() })))));
+      unsubUser.push(onSnapshot(query(collection(db, "users", uid, "myEvents"), orderBy("date", "asc")),
+        (snap) => applyMyEvents(snap.docs.map((d) => ({ id: d.id, ...d.data() })))));
+      unsubUser.push(onSnapshot(collection(db, "users", uid, "going"),
+        (snap) => applyGoing(snap.docs.filter((d) => !d.id.startsWith("__")).map((d) => d.id))));
+    }
+    function startPackListeners(uid) {
+      let failed = false;
+      const onFail = (e) => {
+        if (failed || !currentUser || currentUser.uid !== uid) return;
+        failed = true;
+        console.warn("束が使えないので、前のやり方で読み書きします:", e && (e.code || e.message));
+        packMode = false;
+        unsubUser.forEach((fn) => fn());
+        unsubUser = [];
+        startLegacyListeners(uid);
+      };
+      unsubUser.push(watchPack(uid, "expenses", applyExpenses, onFail));
+      unsubUser.push(watchPack(uid, "myEvents", applyMyEvents, onFail));
+      unsubUser.push(watchPack(uid, "going", (list) => applyGoing(list.map((x) => x.id)), onFail));
+    }
+
     onAuthStateChanged(auth, async (user) => {
       currentUser = user;
       unsubUser.forEach((fn) => fn());
@@ -1398,29 +1554,8 @@
 
         await migrateLocalToCloud(user.uid);
 
-        const expQ = query(collection(db, "users", user.uid, "expenses"), orderBy("date", "desc"));
-        unsubUser.push(onSnapshot(expQ, (snap) => {
-          setRecords(snap.docs.map((d) => ({ id: d.id, ...d.data() })));
-          renderExpenses();
-          renderCds();
-        }));
-
-        const evQ = query(collection(db, "users", user.uid, "myEvents"), orderBy("date", "asc"));
-        unsubUser.push(onSnapshot(evQ, (snap) => {
-          myEvents = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-          renderCalendar();
-          renderDayEvents();
-          renderGoingList();
-        }));
-
-        unsubUser.push(onSnapshot(collection(db, "users", user.uid, "going"), (snap) => {
-          goingIds = new Set(snap.docs.map((d) => d.id));
-          ensureArchiveForGoing();
-          renderCalendar();
-          renderDayEvents();
-          renderGoingList();
-          renderDeadlineList();
-        }));
+        packMode = true;
+        startPackListeners(user.uid);
       } else {
         statusEl.textContent = "未ログイン（ローカル表示中）";
         statusEl.className = "status-warn";
@@ -1454,7 +1589,7 @@
 
     async function saveRecord(item) {
       if (currentUser) {
-        return cloudWrite(() => setDoc(doc(db, "users", currentUser.uid, "expenses", item.id), item));
+        return cloudWrite(() => cloudPut("expenses", item));
       }
       setRecords([item, ...records.filter((x) => x.id !== item.id)]);
       saveLocalState();
@@ -1465,7 +1600,7 @@
 
     async function deleteRecord(id) {
       if (currentUser) {
-        return cloudWrite(() => deleteDoc(doc(db, "users", currentUser.uid, "expenses", id)));
+        return cloudWrite(() => cloudDel("expenses", id));
       }
       setRecords(records.filter((x) => x.id !== id));
       saveLocalState();
@@ -2046,7 +2181,7 @@
         ev.parts = formParts.map((p, i) => ({ name: p.name.trim() || `第${i + 1}部`, time: p.time, members: [...p.members] }));
       }
       if (currentUser) {
-        if (!(await cloudWrite(() => setDoc(doc(db, "users", currentUser.uid, "myEvents", ev.id), ev)))) return;
+        if (!(await cloudWrite(() => cloudPut("myEvents", ev)))) return;
       } else {
         myEvents = [...myEvents.filter((x) => x.id !== ev.id), ev];
         saveLocalState();
@@ -2061,10 +2196,9 @@
     async function deleteMyEvent(ev) {
       if (!confirm(`「${ev.title}」を削除しますか？`)) return;
       if (currentUser) {
-        const uid = currentUser.uid;
         const ok = await cloudWrite(async () => {
-          await deleteDoc(doc(db, "users", uid, "myEvents", ev.id));
-          if (goingIds.has(ev.id)) await deleteDoc(doc(db, "users", uid, "going", ev.id));
+          await cloudDel("myEvents", ev.id);
+          if (goingIds.has(ev.id)) await cloudDel("going", ev.id);
         });
         if (!ok) return;
       } else {
@@ -3041,12 +3175,10 @@
     async function toggleGoing(eventId) {
       const nextGoing = !goingIds.has(eventId);
       if (currentUser) {
-        const ref = doc(db, "users", currentUser.uid, "going", eventId);
-        if (nextGoing) {
-          await setDoc(ref, { going: true, updated: new Date().toISOString() });
-        } else {
-          await deleteDoc(ref);
-        }
+        const ok = await cloudWrite(() => (nextGoing
+          ? cloudPut("going", { id: eventId, going: true, updated: new Date().toISOString() })
+          : cloudDel("going", eventId)));
+        if (!ok) return;
       } else {
         if (nextGoing) goingIds.add(eventId);
         else goingIds.delete(eventId);
