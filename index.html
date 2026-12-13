@@ -421,12 +421,13 @@ label { margin-bottom: 6px; }
 .tab-btn[data-tab="calendar"]::before { content: "📅"; }
 .tab-btn[data-tab="search"]::before { content: "🔍"; }
 .tab-btn[data-tab="news"]::before { content: "🔔"; }
+.tab-btn[data-tab="deadline"]::before { content: "⏰"; }
 .tab-btn[data-tab="going"]::before { content: "⭐"; }
 .tab-btn::before { margin-right: 4px; }
 /* スマホ：タブを画面の下に固定（親指で押しやすい） */
 @media (max-width: 640px) {
   main { padding-bottom: 90px; }
-  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0; display: grid; grid-template-columns: repeat(5, 1fr);
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 50; margin: 0; display: grid; grid-template-columns: repeat(6, 1fr);
     border-radius: 0; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); gap: 0; box-shadow: 0 -2px 12px rgba(0,0,0,.08); }
   .tab-btn { display: flex; flex-direction: column; align-items: center; font-size: 10.5px; padding: 4px 0; line-height: 1.3; white-space: nowrap; }
   .tab-btn::before { font-size: 20px; margin: 0 0 2px; }
@@ -496,6 +497,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       <button class="tab-btn active" data-tab="calendar">カレンダー</button>
       <button class="tab-btn" data-tab="search">検索</button>
       <button class="tab-btn" data-tab="news">お知らせ</button>
+      <button class="tab-btn" data-tab="deadline">締切</button>
       <button class="tab-btn" data-tab="going">参戦予定・使い方</button>
     </div>
 
@@ -909,13 +911,15 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     </section>
 
     <!-- 参戦予定・使い方タブ -->
-    <section id="going" class="panel">
+    <section id="deadline" class="panel">
       <div class="card">
         <h2>締切が近い申込（2週間以内）</h2>
-        <p class="hint">★ は参戦予定にしている予定です。締切の日時は必ず公式ページで確認してください。</p>
+        <p class="hint">★ は参戦予定にしている予定です。締切の日時は必ず公式ページで確認してください。カレンダーにも「〆」で出ています。</p>
         <div id="deadlineList"></div>
       </div>
+    </section>
 
+    <section id="going" class="panel">
       <div class="card">
         <h2>これからの参戦予定・チェックした予定</h2>
         <p class="hint">カレンダーで日付を選び、予定の「参戦する」「チェックする」ボタンを押すとここに追加されます。参戦する予定は「📒 遠征しおり」で、行き方・泊まるところ・持ち物をまとめられます（自分だけが見られます）。</p>
@@ -1208,7 +1212,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     const TOUR = [
       { icon: "💖", title: "ようこそ！", text: "<p>＝LOVE・≠ME・≒JOY の推し活を、ひとつにまとめるアプリです。</p><ul><li>使ったお金の記録（家計簿）</li><li>公式の予定のカレンダー</li></ul><p>この2つを中心に使います。</p>" },
       { icon: "📅", title: "予定は自動で入ります", text: "<ul><li>公式サイトのお知らせから、ライブ・お話し会・テレビ出演などの予定が<b>自動で</b>カレンダーに入ります。</li><li>カレンダーの上の欄で<b>グループ・メンバー</b>を選ぶと、その人の予定だけになります。</li><li>「ジャンル・表示の絞り込み」で、ライブだけ・グッズだけなども選べます。</li></ul>" },
-      { icon: "⭐", title: "行く予定には「参戦する」", text: "<ul><li>カレンダーで日付を押して予定を開き、「参戦する」を押すと★が付きます。</li><li>「参戦予定・使い方」タブに、行く予定がまとまって出ます。</li><li>申込の締切もカレンダーに出るので、忘れにくくなります。</li></ul>" },
+      { icon: "⭐", title: "行く予定には「参戦する」", text: "<ul><li>カレンダーで日付を押して予定を開き、「参戦する」を押すと★が付きます。</li><li>「参戦予定・使い方」タブに、行く予定がまとまって出ます。</li><li>申込の締切はカレンダーと「締切」タブに出るので、忘れにくくなります。</li></ul>" },
       { icon: "💰", title: "お金の記録はかんたん", text: "<ul><li>「家計簿」で、日付・カテゴリ・メンバー・金額を入れます。</li><li>CDやBlu-rayは、作品と種類を選ぶと<b>値段が自動で</b>入ります。</li><li>ライブのチケットは、公演を選ぶと<b>チケット代が自動で</b>入ります。</li><li>メンバーごと・月ごとの合計も見られます。</li></ul>" },
       { icon: "🔐", title: "ログインすると安心", text: "<ul><li>ログインしなくても試せます（記録はこの端末だけに残ります）。</li><li>「Googleでログイン」すると記録がクラウドに保存され、<b>スマホとパソコンの両方</b>で見られます。</li><li>予定がまちがっていたら、予定の「間違いを報告」から教えてください。</li></ul>" },
     ];
@@ -4568,7 +4572,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       }
     });
 
-    // 「参戦予定・使い方」タブの、締切が近い申込の一覧（絞り込みに関係なく全部）
+    // 「締切」タブの、締切が近い申込の一覧（絞り込みに関係なく全部）
     function renderDeadlineList() {
       const wrap = document.getElementById("deadlineList");
       const raw = [];
