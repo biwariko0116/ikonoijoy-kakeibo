@@ -42,6 +42,8 @@ TODAY_STR = datetime.now().strftime("%Y-%m-%d")
 # ===== 1日1回の見直し =====
 # これから開催・締切の予定がある記事を開き直し、文章が変わった記事だけをAIで読み直す
 REVIEW_STATE_PATH = os.path.join(BASE_DIR, "review_state.json")
+# 見直しをする時刻（この時刻より後の、その日最初の実行で見直す）。GitHub では環境変数 REVIEW_HOUR で指定する
+REVIEW_HOUR = int(os.environ.get("REVIEW_HOUR", "0"))
 REVIEW_MAX_AI = 20  # 見直しでAIに読ませる記事の数の上限（残りは次の日に回す）
 
 # 見直しのときに、まだ読んでいない記事がないかを一覧のこのページ数までさかのぼって確かめる
@@ -2886,9 +2888,10 @@ def review_is_due() -> bool:
         return True
     try:
         with open(REVIEW_STATE_PATH, "r", encoding="utf-8") as f:
-            return json.load(f).get("date") != TODAY_STR
+            done = json.load(f).get("date") == TODAY_STR
     except Exception:
-        return True
+        done = False
+    return not done and datetime.now().hour >= REVIEW_HOUR
 
 
 def mark_review_done():
