@@ -1256,7 +1256,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       if (!t) return [];
       const marks = [...t.matchAll(SHOW_LABEL_RE)];
       let segs;
-      if (marks.length >= 2) {
+      const hasTime = (x) => /\d{1,2}:\d{2}/.test(x);
+      if (marks.length >= 2 && hasTime(t.slice(0, marks[0].index)) && !hasTime(t.slice(marks[marks.length - 1].index))) {
+        // 「開場14:15 /開演15:00（天野香乃愛生誕祭） 開場17:15 /開演18:00（藤沢莉子生誕祭）」のように、名前が時間のあとに来る書き方
+        segs = marks.map((m, i) => ({ label: m[1], text: t.slice(i ? marks[i - 1].index + marks[i - 1][0].length : 0, m.index) }));
+      } else if (marks.length >= 2) {
         segs = marks.map((m, i) => ({ label: m[1], text: t.slice(m.index, i + 1 < marks.length ? marks[i + 1].index : t.length) }));
       } else {
         const parts = t.split(/\s*[／/、,]\s*(?=\d{1,2}:\d{2}\s*[-~〜～])/);
@@ -1288,6 +1292,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         return x.open && x.start ? `開場${x.open}／開演${x.start}` : x.start ? `開演${x.start}` : "";
       }
       return shows.map((x) => (/の回$/.test(x.label) ? x.label : `${x.label}${x.start ? ` 開演${x.start}` : ""}`)).join("／");
+    }
+    function timeScore(t) {
+      if (!t) return -1;
+      return parseShows(t).filter((x) => x.start).length * 2 + (/開演|開場|部|回|OPEN|START/i.test(t) ? 1 : 0);
     }
     const multiShows = (ev) => isAttendable(ev) && parseShows(ev.time).length > 1;
     // 参戦する回（予定のID → 回の名前の一覧）。回を選んでいない予定は「全部」の意味
@@ -1447,7 +1455,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     // ===== 新しい版のお知らせ =====
     // スマホは前に読んだページを使い回すことがあるので、小さな version.txt だけを毎回取りにいき、
     // この画面の版と違えば「新しい版があります」を出す（version.txt は公開のたびに書きかえる）
-    const APP_VERSION = "20261213-174436";
+    const APP_VERSION = "20261213-175309";
     let lastUpdCheck = 0;
     async function checkUpdate() {
       if (Date.now() - lastUpdCheck < 10 * 60 * 1000) return;
@@ -4002,6 +4010,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         same.applications.sort((x, y) => x.end.localeCompare(y.end));
         same.groups = [...new Set([...same.groups, ...eventGroups(ev)])];
         ["time", "place", "type", "sourceUrl", "end", "periodEnd"].forEach((k) => { if (!same[k] && ev[k]) same[k] = ev[k]; });
+        // 時間は、開場・開演や昼夜がはっきり書かれている方を使う（グッズ販売の営業時間などより優先）
+        if (ev.time && timeScore(ev.time) > timeScore(same.time)) same.time = ev.time;
         if (goingIds.has(ev.id) && !goingIds.has(same.id)) same.id = ev.id; // 参戦予定にした方を残す
       });
       return result;
