@@ -3339,8 +3339,8 @@ def acquire_lock() -> bool:
 
 if __name__ == "__main__":
     print(f"===== 開始：{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} =====")
-    if "--test" in sys.argv:
-        main()  # 記事1件のテストは、実行中の処理とぶつからないのでロックしない
+    if "--test" in sys.argv or "--reports" in sys.argv:
+        main()  # 記事1件のテスト・報告集めは、実行中の処理とぶつからないのでロックしない
     elif acquire_lock():
         try:
             main()
