@@ -475,8 +475,12 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
 .sh-item .sh-del { background: none; border: none; color: #aaa; font-size: 16px; padding: 2px 8px; }
 .sh-add { display: flex; gap: 6px; margin-top: 8px; }
 .sh-add input { flex: 1; }
+.sh-foot button { white-space: nowrap; flex: none; }
 .sh-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; gap: 8px; }
 .sh-btn-row { margin-top: 8px; }
+#myListCard .ml-lbl { display: block; font-size: 13px; color: var(--muted); margin: 4px 0; }
+#myListCard #mlName { width: 100%; box-sizing: border-box; }
+#myListCard .ml-def { display: flex; align-items: center; margin: 10px 0 6px; font-size: 14px; }
 .legs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .leg { min-width: 0; }
 .leg { position: relative; background: var(--bg-top); border: 1px solid var(--line); border-radius: 14px; padding: 10px 10px 8px; }
@@ -956,6 +960,25 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         <div id="goingList"></div>
       </div>
 
+      <div class="card" id="myListCard">
+        <h2>🎒 マイ持ち物リスト</h2>
+        <p class="hint">いつも持っていく物を登録しておくと、遠征しおりの「テンプレから持ち物を足す」から一度に入れられます。「新しいしおりに最初から入れる」にしたリストは、これから作るしおりに最初から入ります。</p>
+        <div class="sh-tpl">
+          <select id="mlSel" aria-label="マイ持ち物リスト"></select>
+          <button type="button" id="mlNew" class="small">＋ 新しく作る</button>
+        </div>
+        <p id="mlMsg" class="hint"></p>
+        <div id="mlEdit" hidden>
+          <label class="ml-lbl" for="mlName">リストの名前</label>
+          <input id="mlName" type="text" maxlength="20">
+          <label class="ml-def"><input type="checkbox" id="mlDefault">新しいしおりに最初から入れる（⭐）</label>
+          <div id="mlItems"></div>
+          <div class="sh-add"><input id="mlNewItem" type="text" maxlength="40" placeholder="持ち物を足す"><button type="button" id="mlAddItem" class="small">足す</button></div>
+          <div class="sh-tpl"><select id="mlTplSel" aria-label="テンプレ"></select><button type="button" id="mlTplAdd" class="small">まとめて足す</button></div>
+          <div class="sh-foot"><span id="mlStatus" class="hint"></span><button type="button" id="mlDel" class="secondary small">このリストを消す</button></div>
+        </div>
+      </div>
+
       <div class="card">
         <h2 id="pastGoingTitle">参戦履歴</h2>
         <p class="hint">「参戦する」を押した予定は、終わると自動でここに移ります。昔の公演も、カレンダーで日付を開いて「参戦した」を押すとここに入ります。チェックした予定は一覧から消えますが、カレンダーには★で残ります。</p>
@@ -1037,11 +1060,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
           <div class="sh-tpl">
             <select id="shTplSel" aria-label="テンプレ"></select>
             <button type="button" id="shTplAdd" class="small">まとめて足す</button>
-            <button type="button" id="shTplDel" class="small secondary" hidden>このマイテンプレを消す</button>
+            
           </div>
           <div class="sh-tpl">
-            <input id="shTplName" type="text" maxlength="20" placeholder="マイテンプレの名前（例：いつもの遠征）">
-            <button type="button" id="shTplSave" class="small secondary">今の持ち物を保存</button>
+            <input id="shTplName" type="text" maxlength="20" placeholder="マイ持ち物リストの名前（例：いつもの遠征）">
+            <button type="button" id="shTplSave" class="small secondary">今の持ち物をマイ持ち物リストに保存</button>
           </div>
         </div>
         <div class="sh-foot">
@@ -1733,6 +1756,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         logoutBtn.style.display = "none";
         loadLocalState();
       }
+      // 参戦予定タブを開いたまま起動・ログインしたときも、しおりとマイ持ち物リストを読み込む
+      if (document.getElementById("going").classList.contains("active")) onGoingOpen();
     });
 
     // ===== 保存と削除（支出・固定費・CD・自分の予定で共通） =====
@@ -4454,21 +4479,31 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     // しおりは users/{uid}/shiori/__pack に1つの束として保存する（ルールで本人しか読めない）。
     // しおりを開いたときに1回だけ読み込み、保存は手元の内容で上書きするので読み取りを使わない。
     const SHIORI_DEFAULT_ITEMS = [
-      "チケット（電子チケットのアプリ・スマホの充電）", "本人確認書類（身分証）", "ペンライト・予備の電池",
-      "推しタオル・うちわ", "モバイルバッテリー・充電ケーブル", "財布・交通系IC", "交通・宿の予約の確認", "雨具・防寒具"
+      "チケット（電子チケットのアプリ）", "スマホ（充電しておく）", "本人確認書類（身分証）", "ペンライト", "予備の電池",
+      "推しタオル", "うちわ", "モバイルバッテリー", "充電ケーブル", "財布", "交通系IC", "雨具", "防寒具"
     ];
     const SHIORI_FIELDS = { go: "shGo", back: "shBack", hotel: "shHotel", meet: "shMeet", memo: "shMemo",
       hotelName: "shHotelName", hotelNo: "shHotelNo", hotelInDay: "shHotelInDay", hotelInTime: "shHotelInTime", hotelOutDay: "shHotelOutDay", hotelOutTime: "shHotelOutTime" };
     const LEG_MODES = [["shinkansen", "🚄", "新幹線"], ["train", "🚃", "電車"], ["plane", "✈️", "飛行機"], ["bus", "🚌", "バス"],
       ["nightbus", "🌙", "夜行バス"], ["car", "🚗", "車"], ["other", "🚶", "その他"]];
+    // 持ち物のテンプレ（1行に1つ）
     const SHIORI_TEMPLATES = {
       "基本": null,
-      "日帰り": ["チケット（電子チケットのアプリ・スマホの充電）", "本人確認書類（身分証）", "ペンライト・予備の電池", "推しタオル・うちわ", "モバイルバッテリー・充電ケーブル", "財布・交通系IC", "帰りの電車・バスの時刻の確認"],
-      "泊まり遠征": ["着替え", "パジャマ・部屋着", "洗面用具・スキンケア", "コンセント用の充電器", "常備薬", "宿の予約の確認", "グッズ用の折りたたみバッグ"],
-      "夏・野外": ["帽子", "日焼け止め", "汗ふきタオル", "飲み物・塩分タブレット", "冷感グッズ", "レインコート"],
-      "冬": ["カイロ", "マフラー・手袋", "厚手の上着（ロッカー代も）", "リップクリーム"]
+      "日帰り": ["帰りの電車・バスの時刻", "飲み物", "ハンカチ", "ティッシュ"],
+      "泊まり遠征（1泊）": ["着替え", "下着・靴下", "パジャマ・部屋着", "歯ブラシ", "洗顔・スキンケア", "メイク道具", "コンタクト・メガネ", "コンセント用の充電器", "宿の予約の確認"],
+      "2泊以上の遠征": ["予備の着替え", "洗濯ネット・洗剤", "延長コード", "折りたたみバッグ", "常備薬"],
+      "飛行機で行く": ["搭乗券（アプリ）", "液体は100ml以下の容器に", "モバイルバッテリーは機内持ち込みに", "イヤホン"],
+      "夜行バスで行く": ["ネックピロー", "アイマスク", "耳栓", "スリッパ", "歯ブラシ", "洗顔シート", "着替え"],
+      "物販・グッズ": ["エコバッグ", "現金（小銭も）", "買う物リスト", "クリアファイル（生写真用）", "スリーブ・保護ケース"],
+      "特典会・お話し会": ["参加券・シリアル", "本人確認書類（身分証）", "手鏡", "口臭ケア", "話したいことのメモ"],
+      "撮影会": ["撮影券", "撮りたいポーズのメモ", "手鏡", "ヘアアイロン", "ヘアゴム・ヘアピン"],
+      "推しアピール": ["推し色の服", "缶バッジ", "痛バッグ", "アクリルスタンド", "ファンサうちわ"],
+      "夏・野外": ["帽子", "日焼け止め", "汗ふきタオル", "飲み物", "塩分タブレット", "冷感グッズ", "携帯扇風機", "レインコート"],
+      "冬": ["カイロ", "マフラー", "手袋", "厚手の上着", "ロッカー代", "リップクリーム", "ハンドクリーム"],
+      "雨の日": ["折りたたみ傘", "レインコート", "替えの靴下", "タオル", "ビニール袋"],
+      "体調・衛生": ["マスク", "常備薬", "絆創膏", "ウェットティッシュ", "目薬", "のど飴"]
     };
-    const TPL_ID = "__tpl";   // マイテンプレを入れておく場所（しおりと同じ束に入れる）
+    const TPL_ID = "__tpl";   // マイ持ち物リストを入れておく場所（しおりと同じ束に入れる）
     const DAY_OFFSETS = [[-2, "2日前"], [-1, "前日"], [0, "当日"], [1, "翌日"], [2, "2日後"]];
     let shioriMap = null, shioriUid = null, shioriParts = 1, shioriCur = null, shioriTimer = null, shioriDirty = false;
 
@@ -4490,9 +4525,108 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       }
     } catch {}
     // 参戦予定タブを開いたら、しおりを読み込んで「持ち物 ○/○」を出す（読み取りは最初の1回だけ）
-    document.querySelector('.tab-btn[data-tab="going"]').addEventListener("click", () => {
-      if (!goingEvents().some(isAttendable)) return;
-      loadShioriMap().then(renderGoingList).catch((e) => console.warn("しおりの読み込みに失敗:", e));
+    function onGoingOpen() {
+      renderMyLists();
+      loadShioriMap().then(() => { renderGoingList(); renderMyLists(); }).catch((e) => {
+        console.warn("しおりの読み込みに失敗:", e);
+        document.getElementById("mlMsg").textContent = "読み込めませんでした。通信を確認してください。";
+      });
+    }
+    document.querySelector('.tab-btn[data-tab="going"]').addEventListener("click", onGoingOpen);
+
+    // ===== マイ持ち物リスト（参戦予定タブ） =====
+    let mlCur = "", mlTimer = null;
+    function setMlStatus(t) { document.getElementById("mlStatus").textContent = t; }
+    function renderMyLists(pick) {
+      const sel = document.getElementById("mlSel"), msg = document.getElementById("mlMsg"), edit = document.getElementById("mlEdit");
+      if (!shioriMap) { sel.innerHTML = ""; sel.hidden = true; edit.hidden = true; msg.textContent = "読み込んでいます…"; return; }
+      const t = shioriMap.get(TPL_ID) || {};
+      const names = Object.keys(myTemplates());
+      if (pick !== undefined) mlCur = pick;
+      if (!names.includes(mlCur)) mlCur = names[0] || "";
+      sel.hidden = !names.length;
+      sel.innerHTML = names.map((k) => `<option value="${escapeHtml(k)}">🎒 ${escapeHtml(k)}${t.defaultTpl === k ? " ⭐" : ""}</option>`).join("");
+      sel.value = mlCur;
+      msg.textContent = names.length ? "" : "まだありません。「＋ 新しく作る」から作れます。";
+      edit.hidden = !mlCur;
+      if (!mlCur) return;
+      const items = myTemplates()[mlCur] || [];
+      if (document.activeElement !== document.getElementById("mlName")) document.getElementById("mlName").value = mlCur;
+      document.getElementById("mlDefault").checked = t.defaultTpl === mlCur;
+      document.getElementById("mlItems").innerHTML = items.map((it, i) => `
+        <div class="sh-item"><label><span>${escapeHtml(it)}</span></label><button type="button" class="sh-del" data-i="${i}" aria-label="${escapeHtml(it)}を消す">✕</button></div>`).join("")
+        || `<p class="hint">持ち物はまだありません。</p>`;
+      const ts = document.getElementById("mlTplSel"), keep = ts.value;
+      ts.innerHTML = tplOptionsHtml(mlCur);
+      if ([...ts.options].some((o) => o.value === keep)) ts.value = keep;   // 選んだテンプレはそのまま
+    }
+    async function loadMyLists() {
+      try { await loadShioriMap(); renderMyLists(); }
+      catch (e) { document.getElementById("mlMsg").textContent = "読み込めませんでした。通信を確認してください。"; }
+    }
+    function mlSave(mutate, msg, delay = 0) {
+      mutate();
+      renderMyLists();
+      clearTimeout(mlTimer);
+      setMlStatus("保存しています…");
+      mlTimer = setTimeout(() => saveTemplates(() => {}, msg || "保存しました", setMlStatus).then(() => renderMyLists()), delay);
+    }
+    const mlTpl = () => { const t = shioriMap.get(TPL_ID) || { id: TPL_ID, templates: {} }; if (!t.templates) t.templates = {}; shioriMap.set(TPL_ID, t); return t; };
+    document.getElementById("mlSel").addEventListener("change", (e) => { renderMyLists(e.target.value); setMlStatus(""); });
+    document.getElementById("mlNew").addEventListener("click", () => {
+      if (!shioriMap) return;
+      const t = mlTpl();
+      if (Object.keys(t.templates).length >= 10) { setMlStatus("マイ持ち物リストは10個までです"); document.getElementById("mlEdit").hidden = false; return; }
+      let n = 1, name = "マイ持ち物リスト";
+      while (name in t.templates) name = `マイ持ち物リスト${++n}`;
+      mlSave(() => { t.templates[name] = [...SHIORI_DEFAULT_ITEMS]; mlCur = name; }, "作りました。名前や持ち物を直してください");
+      setTimeout(() => { const el = document.getElementById("mlName"); el.focus(); el.select(); }, 0);
+    });
+    document.getElementById("mlName").addEventListener("change", (e) => {
+      const t = mlTpl(), name = e.target.value.trim().slice(0, 20);
+      if (!mlCur || name === mlCur) return;
+      if (!name) { e.target.value = mlCur; setMlStatus("名前を入れてください"); return; }
+      if (name in t.templates) { e.target.value = mlCur; setMlStatus("同じ名前のリストがあります"); return; }
+      const old = mlCur;
+      mlSave(() => {
+        const rebuilt = {};
+        Object.keys(t.templates).forEach((k) => { rebuilt[k === old ? name : k] = t.templates[k]; });   // 並び順はそのまま
+        t.templates = rebuilt;
+        if (t.defaultTpl === old) t.defaultTpl = name;
+        mlCur = name;
+      }, "名前を変えました");
+    });
+    document.getElementById("mlDefault").addEventListener("change", (e) => {
+      const t = mlTpl();
+      mlSave(() => { if (e.target.checked) t.defaultTpl = mlCur; else if (t.defaultTpl === mlCur) delete t.defaultTpl; },
+        e.target.checked ? "新しいしおりに最初から入れます" : "最初から入れるのをやめました");
+    });
+    document.getElementById("mlItems").addEventListener("click", (e) => {
+      const b = e.target.closest(".sh-del"); if (!b) return;
+      const list = mlTpl().templates[mlCur]; if (!list) return;
+      mlSave(() => list.splice(Number(b.dataset.i), 1), "", 500);
+    });
+    function mlAddItem() {
+      const inp = document.getElementById("mlNewItem"), v = inp.value.trim().slice(0, 40);
+      const list = mlTpl().templates[mlCur]; if (!v || !list) return;
+      if (list.includes(v)) { setMlStatus("もう入っています"); return; }
+      if (list.length >= 60) { setMlStatus("持ち物は60個までです"); return; }
+      inp.value = "";
+      mlSave(() => list.push(v), "", 500);
+    }
+    document.getElementById("mlAddItem").addEventListener("click", mlAddItem);
+    document.getElementById("mlNewItem").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); mlAddItem(); } });
+    document.getElementById("mlTplAdd").addEventListener("click", () => {
+      const v = document.getElementById("mlTplSel").value, list = mlTpl().templates[mlCur];
+      if (!v || !list) { setMlStatus("テンプレを選んでください"); return; }
+      const add = tplItems(v).filter((x) => !list.includes(x)).slice(0, Math.max(0, 60 - list.length));
+      if (!add.length) { setMlStatus("もう全部入っています"); return; }
+      mlSave(() => list.push(...add), `${add.length}個足しました`);
+    });
+    document.getElementById("mlDel").addEventListener("click", () => {
+      if (!mlCur || !confirm(`マイ持ち物リスト「${mlCur}」を消しますか？`)) return;
+      const t = mlTpl(), old = mlCur;
+      mlSave(() => { delete t.templates[old]; if (t.defaultTpl === old) delete t.defaultTpl; mlCur = ""; }, "消しました");
     });
 
     async function loadShioriMap() {
@@ -4704,26 +4838,36 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
 
     // ----- 持ち物テンプレ -----
     function myTemplates() { const t = shioriMap.get(TPL_ID); return (t && t.templates) || {}; }
+    function tplOptionsHtml(skip) {
+      const mine = Object.keys(myTemplates()).filter((k) => k !== skip);
+      return `<option value="">📋 テンプレから持ち物を足す</option>`
+        + (mine.length ? `<optgroup label="マイ持ち物リスト">${mine.map((k) => `<option value="m:${escapeHtml(k)}">🎒 ${escapeHtml(k)}</option>`).join("")}</optgroup>` : "")
+        + `<optgroup label="テンプレ">${Object.keys(SHIORI_TEMPLATES).map((k) => `<option value="p:${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("")}</optgroup>`;
+    }
     function renderTplSelect(keep) {
-      const mine = myTemplates();
       const sel = document.getElementById("shTplSel");
-      sel.innerHTML = `<option value="">📋 テンプレから持ち物を足す</option>`
-        + Object.keys(SHIORI_TEMPLATES).map((k) => `<option value="p:${escapeHtml(k)}">${escapeHtml(k)}</option>`).join("")
-        + (Object.keys(mine).length ? `<optgroup label="マイテンプレ">${Object.keys(mine).map((k) => `<option value="m:${escapeHtml(k)}">⭐ ${escapeHtml(k)}</option>`).join("")}</optgroup>` : "");
+      sel.innerHTML = tplOptionsHtml();
       if (keep && [...sel.options].some((o) => o.value === keep)) sel.value = keep;
-      document.getElementById("shTplDel").hidden = !sel.value.startsWith("m:");
     }
     function tplItems(v) {
       if (v.startsWith("p:")) return SHIORI_TEMPLATES[v.slice(2)] || SHIORI_DEFAULT_ITEMS;
       if (v.startsWith("m:")) return myTemplates()[v.slice(2)] || [];
       return [];
     }
-    async function saveTemplates(mutate, msg) {
+    async function saveTemplates(mutate, msg, status = setShioriStatus) {
       const t = shioriMap.get(TPL_ID) || { id: TPL_ID, templates: {} };
-      mutate(t.templates);
+      if (!t.templates) t.templates = {};
+      mutate(t.templates, t);
+      if (t.defaultTpl && !(t.defaultTpl in t.templates)) delete t.defaultTpl;
       shioriMap.set(TPL_ID, t);
-      try { await writeShiori(); setShioriStatus(msg); }
-      catch (e) { setShioriStatus("保存できませんでした（通信を確認してください）"); }
+      try { await writeShiori(); status(msg); return true; }
+      catch (e) { status("保存できませんでした（通信を確認してください）"); return false; }
+    }
+    // 新しいしおりの最初の持ち物（「最初から入れる」にしたマイ持ち物リストがあればそれ）
+    function startItems() {
+      const t = shioriMap.get(TPL_ID);
+      const mine = t && t.defaultTpl && t.templates && t.templates[t.defaultTpl];
+      return Array.isArray(mine) && mine.length ? mine : SHIORI_DEFAULT_ITEMS;
     }
 
     function renderShioriItems() {
@@ -4782,7 +4926,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       }
       const saved = shioriMap.get(id);
       shioriCur = saved ? JSON.parse(JSON.stringify(saved))
-        : { id, items: SHIORI_DEFAULT_ITEMS.map((t) => ({ t, done: false })) };
+        : { id, items: startItems().map((t) => ({ t, done: false })) };
       if (!Array.isArray(shioriCur.items)) shioriCur.items = [];
       if (ev) Object.assign(shioriCur, { title: cleanTitle(ev.title || ""), date: ev.date || "", time: ev.time || "", place: ev.place || "", group: ev.group || "" });
       ["goLegs", "backLegs"].forEach((k) => { if (!Array.isArray(shioriCur[k])) shioriCur[k] = []; });
@@ -4868,7 +5012,6 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       setShioriStatus("コピーしました。時刻や便名を直してください");
     });
     // 持ち物テンプレ
-    document.getElementById("shTplSel").addEventListener("change", (e) => { document.getElementById("shTplDel").hidden = !e.target.value.startsWith("m:"); });
     document.getElementById("shTplAdd").addEventListener("click", () => {
       const v = document.getElementById("shTplSel").value;
       if (!v || !shioriCur) { setShioriStatus("テンプレを選んでください"); return; }
@@ -4880,20 +5023,15 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     });
     document.getElementById("shTplSave").addEventListener("click", async () => {
       const name = document.getElementById("shTplName").value.trim().slice(0, 20);
-      if (!name) { setShioriStatus("マイテンプレの名前を入れてください"); document.getElementById("shTplName").focus(); return; }
+      if (!name) { setShioriStatus("マイ持ち物リストの名前を入れてください"); document.getElementById("shTplName").focus(); return; }
       if (!shioriCur || !shioriCur.items.length) { setShioriStatus("持ち物が入っていません"); return; }
-      if (Object.keys(myTemplates()).length >= 10 && !(name in myTemplates())) { setShioriStatus("マイテンプレは10個までです"); return; }
+      if (Object.keys(myTemplates()).length >= 10 && !(name in myTemplates())) { setShioriStatus("マイ持ち物リストは10個までです"); return; }
       if (name in myTemplates() && !confirm(`「${name}」を今の持ち物で上書きしますか？`)) return;
       const items = shioriCur.items.map((x) => x.t);
-      await saveTemplates((t) => { t[name] = items; }, `マイテンプレ「${name}」を保存しました`);
+      await saveTemplates((t) => { t[name] = items; }, `マイ持ち物リスト「${name}」に保存しました`);
       document.getElementById("shTplName").value = "";
       renderTplSelect("m:" + name);
-    });
-    document.getElementById("shTplDel").addEventListener("click", async () => {
-      const v = document.getElementById("shTplSel").value;
-      if (!v.startsWith("m:") || !confirm(`マイテンプレ「${v.slice(2)}」を消しますか？`)) return;
-      await saveTemplates((t) => { delete t[v.slice(2)]; }, "マイテンプレを消しました");
-      renderTplSelect();
+      renderMyLists(name);
     });
     document.getElementById("shItems").addEventListener("change", (e) => {
       const i = Number(e.target.dataset.i);
