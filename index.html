@@ -479,6 +479,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
 .sh-foot button { white-space: nowrap; flex: none; }
 .sh-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; gap: 8px; }
 .sh-btn-row { margin-top: 8px; }
+.show-pick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.show-pick .hint { margin-right: 2px; }
 .side-line { font-size: 0.86rem; margin-top: 3px; padding: 3px 8px; background: var(--bg-top); border-radius: 8px; display: inline-block; margin-right: 4px; }
 #myListCard .ml-lbl { display: block; font-size: 13px; color: var(--muted); margin: 4px 0; }
 #myListCard #mlName { width: 100%; box-sizing: border-box; }
@@ -573,6 +575,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
                 <select id="expLive" hidden aria-hidden="true" tabindex="-1"></select>
               </div>
               <div id="expLiveFields" style="display:none;">
+                <div class="form-row" id="expShowRow" hidden>
+                  <label>どの回？</label>
+                  <div id="showChips" class="seat-chips" role="radiogroup" aria-label="どの回"></div>
+                  <input type="hidden" id="expShow">
+                </div>
                 <div class="form-row" id="expSeatRow">
                   <label>席の種類</label>
                   <div id="seatChips" class="seat-chips" role="radiogroup" aria-label="席の種類"></div>
@@ -1240,6 +1247,53 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     const genreShown = (ev) => { const g = genreOf(ev); return !g || !hiddenGenres.has(g.key); };
 
     // 現地や会場に「参戦」する種類の予定か（それ以外は「チェック」にする）
+    // ===== 公演の回（昼の部・夜の部など）と開演時間 =====
+    // 「第一部：14:30-15:30／第二部：17:00-18:00」「昼の部：開場11:00 /開演12:00 夜の部：…」「18:00の回 / 20:45の回」
+    // 「谷崎早耶生誕祭：開場14:15 / 開演15:00、蟹沢萌子生誕祭：…」「14:30-15:30予定 ／ 17:00-18:00予定」などを読む
+    const SHOW_LABEL_RE = /(第[一二三四五六1-6]部|[昼夜夕朝]の部|[昼夜]公演|[1-6]部|[^\s、,／\/:：()（）]{2,12}生誕祭|\d{1,2}:\d{2}の回)/g;
+    function parseShows(time) {
+      const t = String(time || "").normalize("NFKC").replace(/\s+/g, " ").trim();
+      if (!t) return [];
+      const marks = [...t.matchAll(SHOW_LABEL_RE)];
+      let segs;
+      if (marks.length >= 2) {
+        segs = marks.map((m, i) => ({ label: m[1], text: t.slice(m.index, i + 1 < marks.length ? marks[i + 1].index : t.length) }));
+      } else {
+        const parts = t.split(/\s*[／/、,]\s*(?=\d{1,2}:\d{2}\s*[-~〜～])/);
+        segs = parts.length >= 2 && parts.every((x) => /\d{1,2}:\d{2}\s*[-~〜～]/.test(x))
+          ? parts.map((x) => ({ label: "", text: x }))
+          : [{ label: "", text: t }];
+      }
+      const shows = segs.map((sg) => {
+        const open = (sg.text.match(/開場[:：]?\s*(\d{1,2}:\d{2})/) || sg.text.match(/(\d{1,2}:\d{2})\s*開場/) || [])[1] || "";
+        let start = (sg.text.match(/開演[:：]?\s*(\d{1,2}:\d{2})/) || sg.text.match(/(\d{1,2}:\d{2})\s*開演/) || [])[1] || "";
+        if (!start) {
+          start = ([...sg.text.matchAll(/\d{1,2}:\d{2}/g)].map((m) => m[0]).find((x) => x !== open)) || "";
+          // 「11:30～19:30」のように4時間を超える時間帯は、グッズ販売などの営業時間のことが多いので開演とはみなさない
+          const rg = sg.text.match(/(\d{1,2}):(\d{2})\s*[-~〜～]\s*(\d{1,2}):(\d{2})/);
+          if (rg && !open && (rg[3] * 60 + +rg[4]) - (rg[1] * 60 + +rg[2]) > 240) start = "";
+        }
+        return { label: sg.label, open, start };
+      });
+      if (shows.length > 1) shows.forEach((x) => { if (!x.label) x.label = `${x.start}の回`; });
+      shows.forEach((x, i) => { x.key = x.label || x.start || String(i); });
+      return shows;
+    }
+    // 開演時間の見せ方（「開場17:00／開演18:00」「第一部 14:30〜／第二部 17:00〜」）
+    function showsText(ev, keys) {
+      const shows = parseShows(ev && ev.time).filter((x) => !keys || !keys.length || keys.includes(x.key));
+      if (!shows.length) return "";
+      if (shows.length === 1 && !shows[0].label) {
+        const x = shows[0];
+        return x.open && x.start ? `開場${x.open}／開演${x.start}` : x.start ? `開演${x.start}` : "";
+      }
+      return shows.map((x) => (/の回$/.test(x.label) ? x.label : `${x.label}${x.start ? ` 開演${x.start}` : ""}`)).join("／");
+    }
+    const multiShows = (ev) => isAttendable(ev) && parseShows(ev.time).length > 1;
+    // 参戦する回（予定のID → 回の名前の一覧）。回を選んでいない予定は「全部」の意味
+    let goingShows = new Map();
+    const goingShowKeys = (id) => goingShows.get(id) || [];
+
     function isAttendable(ev) {
       if (ev.kind === "my") return true;
       return ["公演", "イベント"].includes(normalizeType(ev.type));
@@ -1393,7 +1447,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     // ===== 新しい版のお知らせ =====
     // スマホは前に読んだページを使い回すことがあるので、小さな version.txt だけを毎回取りにいき、
     // この画面の版と違えば「新しい版があります」を出す（version.txt は公開のたびに書きかえる）
-    const APP_VERSION = "20261213-172134";
+    const APP_VERSION = "20261213-173441";
     let lastUpdCheck = 0;
     async function checkUpdate() {
       if (Date.now() - lastUpdCheck < 10 * 60 * 1000) return;
@@ -1444,6 +1498,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       setRecords(readLocal("oshi_expenses"));
       myEvents = readLocal("oshi_myEvents");
       goingIds = new Set(readLocal("oshi_going"));
+      try { goingShows = new Map(Object.entries(JSON.parse(localStorage.getItem("oshi_goingShows") || "{}"))); } catch { goingShows = new Map(); }
       ensureArchiveForGoing();
       renderAll();
     }
@@ -1453,6 +1508,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         localStorage.setItem("oshi_expenses", JSON.stringify(records));
         localStorage.setItem("oshi_myEvents", JSON.stringify(myEvents));
         localStorage.setItem("oshi_going", JSON.stringify([...goingIds]));
+        localStorage.setItem("oshi_goingShows", JSON.stringify(Object.fromEntries([...goingShows].filter(([id]) => goingIds.has(id)))));
       } catch (e) {
         console.warn("ブラウザへの保存に失敗しました:", e);
       }
@@ -1474,8 +1530,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       try {
         for (const x of localExp) await cloudPut("expenses", x);
         for (const ev of localEv) await cloudPut("myEvents", ev);
-        for (const id of localGoing) await cloudPut("going", { id, going: true, updated: new Date().toISOString() });
-        ["oshi_expenses", "oshi_myEvents", "oshi_going"].forEach((k) => localStorage.removeItem(k));
+        let localShows = {};
+        try { localShows = JSON.parse(localStorage.getItem("oshi_goingShows") || "{}"); } catch {}
+        for (const id of localGoing) await cloudPut("going", { id, going: true, updated: new Date().toISOString(), ...(localShows[id] ? { shows: localShows[id] } : {}) });
+        ["oshi_expenses", "oshi_myEvents", "oshi_going", "oshi_goingShows"].forEach((k) => localStorage.removeItem(k));
         alert("クラウドへの移行が完了しました！");
       } catch (e) {
         alert("移行の途中でエラーが出ました。ブラウザ内の記録は残してあります。\n" + e.message);
@@ -1730,9 +1788,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       myEvents = [...list].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
       renderCalendar(); renderDayEvents(); renderGoingList();
     }
-    function applyGoing(ids) {
+    function applyGoing(ids, shows) {
       goingIds = new Set(ids);
+      goingShows = new Map(Object.entries(shows || {}));
       ensureArchiveForGoing(); renderCalendar(); renderDayEvents(); renderGoingList(); renderDeadlineList();
+      refreshShioriHead();
     }
     function startLegacyListeners(uid) {
       unsubUser.push(onSnapshot(query(collection(db, "users", uid, "expenses"), orderBy("date", "desc")),
@@ -1740,7 +1800,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       unsubUser.push(onSnapshot(query(collection(db, "users", uid, "myEvents"), orderBy("date", "asc")),
         (snap) => applyMyEvents(snap.docs.map((d) => ({ id: d.id, ...d.data() })))));
       unsubUser.push(onSnapshot(collection(db, "users", uid, "going"),
-        (snap) => applyGoing(snap.docs.filter((d) => !d.id.startsWith("__")).map((d) => d.id))));
+        (snap) => {
+          const docs = snap.docs.filter((d) => !d.id.startsWith("__"));
+          applyGoing(docs.map((d) => d.id), Object.fromEntries(docs.filter((d) => Array.isArray(d.data().shows)).map((d) => [d.id, d.data().shows])));
+        }));
     }
     function startPackListeners(uid) {
       let failed = false;
@@ -1755,7 +1818,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       };
       unsubUser.push(watchPack(uid, "expenses", applyExpenses, onFail));
       unsubUser.push(watchPack(uid, "myEvents", applyMyEvents, onFail));
-      unsubUser.push(watchPack(uid, "going", (list) => applyGoing(list.map((x) => x.id)), onFail));
+      unsubUser.push(watchPack(uid, "going", (list) => applyGoing(list.map((x) => x.id),
+        Object.fromEntries(list.filter((x) => Array.isArray(x.shows)).map((x) => [x.id, x.shows]))), onFail));
     }
 
     onAuthStateChanged(auth, async (user) => {
@@ -1980,7 +2044,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       if (cd) Object.assign(item, { cdId: cd.id, cdCount, cdDiscs, cdType, cdPool });
       if (vid) Object.assign(item, { videoId: vid.id, videoType: cdType, videoDiscs: vidDiscs });
       const live = currentLive();
-      if (live) Object.assign(item, { liveId: live.id, liveSeat: $("expSeat").value, livePrice: Math.floor(Number($("expTicketPrice").value)) || 0,
+      if (live) Object.assign(item, { liveId: live.id, liveShow: $("expShow").value || "", liveSeat: $("expSeat").value, livePrice: Math.floor(Number($("expTicketPrice").value)) || 0,
         liveCount: Math.floor(Number($("expTicketCount").value)) || 1, liveFee: Math.floor(Number($("expTicketFee").value)) || 0 });
       if (cd && cdWay) Object.assign(item, { cdWay, cdWins: Math.floor(Number($("expWins").value)) || 0, cdShip: Math.floor(Number($("expShip").value)) || 0 });
       // 記録した月（年）の合計を表示する
@@ -2007,7 +2071,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       ["expCd", "expCdCount", "expCdDiscs", "expCdType", "expCdTypeSel", "expCdWay", "expWins", "expShip", "expTitle", "expAmount"].forEach((id) => { $(id).value = ""; });
       autoAmountVal = null;
       cdCountPrev = "";
-      ["expLive", "expSeat", "expTicketPrice", "expTicketFee"].forEach((id) => { $(id).value = ""; });
+      ["expLive", "expShow", "expSeat", "expTicketPrice", "expTicketFee"].forEach((id) => { $(id).value = ""; });
       $("expTicketCount").value = "1";
       liveAutoVal = null;
       liveAutoTitle = "";
@@ -2694,7 +2758,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     let liveAutoVal = null;   // 自動で入れた金額
     let liveAutoTitle = "";   // 自動で入れた公演名
     let liveAutoPrice = "";   // 自動で入れた1枚の値段
-    const liveLabel = (ev) => `${ev.title}（${liveDay(ev)}${ev.place ? " " + ev.place : ""}）`;
+    const liveLabel = (ev, showKey) => {
+      const sh = showKey ? parseShows(ev.time).find((x) => x.key === showKey) : null;
+      return `${ev.title}${sh ? ` ${sh.label}` : ""}（${liveDay(ev)}${ev.place ? " " + ev.place : ""}）`;
+    };
     const LIVE_FROM = "2025-08-01"; // 家計簿の公演の一覧は、この日から先
     const LIVE_WORD_RE = /ライブ|LIVE|公演|コンサート|CONCERT|ツアー|TOUR|フェス|FES|周年/i;
     let liveList = [];
@@ -2823,12 +2890,13 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       pendingLive = null;
       const keepAmount = $("expAmount").value;
       $("expLive").value = x.liveId;
+      $("expShow").value = x.liveShow || "";
       updateExpLive();
       $("expSeat").value = x.liveSeat || "";
       $("expTicketPrice").value = x.livePrice || "";
       $("expTicketCount").value = x.liveCount || 1;
       $("expTicketFee").value = x.liveFee || "";
-      liveAutoTitle = liveLabel(currentLive());
+      liveAutoTitle = liveLabel(currentLive(), x.liveShow || "");
       if (keepAmount !== "") { $("expAmount").value = keepAmount; liveAutoVal = null; }
       liveAmount();
     }
@@ -2848,7 +2916,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       const year = ev.date.slice(0, 4) !== todayStr.slice(0, 4) ? `${ev.date.slice(0, 4)}/` : "";
       return `<span class="live-date"><span class="m">${year}${Number(ev.date.slice(5, 7))}月</span><br><span class="d">${Number(ev.date.slice(8))}</span><br><span class="w">（${w}）</span></span>`
         + `<span class="live-body"><span class="live-title">${goingIds.has(ev.id) ? "★ " : ""}${escapeHtml(cleanTitle(ev.title))}</span>`
-        + `<span class="live-sub" style="display:block;">${escapeHtml(ev.group || "")}${ev.place ? "・" + escapeHtml(ev.place) : ""}${price ? "　" + price : ""}</span></span>`;
+        + `<span class="live-sub" style="display:block;">${escapeHtml(ev.group || "")}${ev.place ? "・" + escapeHtml(ev.place) : ""}${price ? "　" + price : ""}</span>`
+        + (showsText(ev) ? `<span class="live-sub live-time" style="display:block;">🕒 ${escapeHtml(showsText(ev))}</span>` : "") + `</span>`;
     }
     function renderLivePicker() {
       const btn = $("livePickBtn"), ev = currentLive() || liveList.find((x) => x.id === $("expLive").value);
@@ -2883,6 +2952,26 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     $("liveGroupChips").addEventListener("click", (e) => { const b = e.target.closest("[data-g]"); if (b) { liveGroupPick = b.dataset.g; renderLivePicker(); } });
     ["liveCards", "livePastCards"].forEach((id) => $(id).addEventListener("click", (e) => { const b = e.target.closest("[data-live]"); if (b) chooseLive(b.dataset.live); }));
     $("liveNoneBtn").addEventListener("click", () => { chooseLive(""); $("expTitle").focus(); });
+    // どの回？（昼の部・夜の部などがある公演だけ）
+    function renderShowChips() {
+      const ev = currentLive(), shows = ev ? parseShows(ev.time) : [];
+      const row = $("expShowRow");
+      row.hidden = shows.length < 2;
+      if (row.hidden) { $("expShow").value = ""; $("showChips").innerHTML = ""; return; }
+      const cur = $("expShow").value;
+      $("showChips").innerHTML = shows.map((x) => `<button type="button" role="radio" data-showk="${escapeHtml(x.key)}" aria-checked="${x.key === cur}"><b>${escapeHtml(x.label)}</b>${x.start ? `開演 ${escapeHtml(x.start)}` : ""}</button>`).join("");
+    }
+    $("showChips").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-showk]"); if (!b) return;
+      const ev = currentLive(); if (!ev) return;
+      $("expShow").value = b.dataset.showk;
+      // 公演名：自動で入れたままなら、回の名前を足したものに入れ替える
+      if ($("expTitle").value === liveAutoTitle || $("expTitle").value.trim() === "") {
+        liveAutoTitle = liveLabel(ev, $("expShow").value);
+        $("expTitle").value = liveAutoTitle;
+      }
+      renderShowChips();
+    });
     // 席の種類：ボタンで選ぶ
     function renderSeatChips() {
       const prices = livePrices(currentLive()), cur = $("expSeat").value;
@@ -2915,6 +3004,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       seat.value = prices.some((p) => p.name === prevSeat) ? prevSeat : "";
       $("expSeatRow").style.display = prices.length ? "" : "none";
       renderSeatChips();
+      renderShowChips();
       renderLivePicker();
       $("expSeatHint").textContent = !ev ? "" : !prices.length
         ? (/発売記念/.test(ev.title)
@@ -2942,9 +3032,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     }
     $("expLive").addEventListener("change", () => {
       const ev = currentLive();
+      const mineKeys = ev ? goingShowKeys(ev.id) : [];
+      $("expShow").value = ev && multiShows(ev) && mineKeys.length === 1 ? mineKeys[0] : "";
       // 公演名：空か、前に自動で入れたものなら入れ替える
       if (ev && ($("expTitle").value.trim() === "" || $("expTitle").value === liveAutoTitle)) {
-        liveAutoTitle = liveLabel(ev);
+        liveAutoTitle = liveLabel(ev, $("expShow").value);
         $("expTitle").value = liveAutoTitle;
       }
       if (ev) expSplitter.suggestGroup(ev.group);
@@ -3431,6 +3523,32 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       return card;
     }
 
+    // 参戦する回を変える（全部外したら参戦予定からも外す）
+    async function setGoingShows(eventId, keys) {
+      if (!keys.length) { if (goingIds.has(eventId)) await toggleGoing(eventId); return; }
+      if (currentUser) {
+        await cloudWrite(() => cloudPut("going", { id: eventId, going: true, shows: keys, updated: new Date().toISOString() }));
+      } else {
+        goingIds.add(eventId);
+        goingShows.set(eventId, keys);
+        saveLocalState();
+        renderCalendar(); renderDayEvents(); renderGoingList(); renderDeadlineList(); refreshShioriHead();
+      }
+    }
+    // 回の選びボタン（カレンダーの予定・しおりで使う）
+    function showPickHtml(ev) {
+      const shows = parseShows(ev.time), on = goingIds.has(ev.id) ? goingShowKeys(ev.id) : [];
+      const all = goingIds.has(ev.id) && !on.length;   // 回を選ばずに参戦にしている → 全部
+      return `<div class="show-pick" data-ev="${escapeHtml(ev.id)}"><span class="hint">参戦する回：</span>${shows.map((x) =>
+        `<button type="button" class="small ${all || on.includes(x.key) ? "" : "secondary"}" data-show="${escapeHtml(x.key)}" aria-pressed="${all || on.includes(x.key)}">${escapeHtml(x.label)}${x.start ? ` ${escapeHtml(x.start)}` : ""}${all || on.includes(x.key) ? " ✓" : ""}</button>`).join("")}</div>`;
+    }
+    function toggleShow(ev, key) {
+      const keys = parseShows(ev.time).map((x) => x.key);
+      let on = goingIds.has(ev.id) ? (goingShowKeys(ev.id).length ? [...goingShowKeys(ev.id)] : [...keys]) : [];
+      on = on.includes(key) ? on.filter((k) => k !== key) : [...on, key];
+      return setGoingShows(ev.id, keys.filter((k) => on.includes(k)));
+    }
+
     async function toggleGoing(eventId) {
       const nextGoing = !goingIds.has(eventId);
       if (currentUser) {
@@ -3440,7 +3558,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         if (!ok) return;
       } else {
         if (nextGoing) goingIds.add(eventId);
-        else goingIds.delete(eventId);
+        else { goingIds.delete(eventId); goingShows.delete(eventId); }
         saveLocalState();
         renderCalendar();
         renderDayEvents();
@@ -4219,7 +4337,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         bds.forEach((m) => row(`bd ${groupClass(groupOfMember(m))}`, "", `🎂 ${m}さんのお誕生日`));
         evs.forEach((ev) => {
           const g = genreOf(ev), going = goingIds.has(ev.id);
-          row(`${groupClass(ev.group)}${ev.kind === "my" ? " my" : ""}${going ? " going" : ""}`, ev.time || "",
+          const st = ev.kind !== "my" && isAttendable(ev) ? parseShows(ev.time) : [];
+          const tcol = st.length ? st.map((x) => x.start).filter(Boolean).join("・") || ev.time || "" : ev.time || "";
+          row(`${groupClass(ev.group)}${ev.kind === "my" ? " my" : ""}${going ? " going" : ""}`, tcol,
             `${going ? "★" : ""}${g ? g.icon + " " : ""}${cleanTitle(ev.title)}${ev.place ? `（${ev.place}）` : ""}${(ev.sides || []).map((x) => `　${x.icon}${x.label}`).join("")}`,
             `${ev.group ? "[" + ev.group + "] " : ""}${ev.title || ""}`);
         });
@@ -4338,7 +4458,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
             + (isGoing ? " going" : "");
           // 色でグループがわかるので、[グループ名] は付けずに予定名を長く見せる
           const g = genreOf(ev);
-          const label = `${isGoing ? "★" : ""}${g ? g.icon : ""}${ev.kind === "my" ? cleanTitle(ev.title) : shortTitle(ev.title)}`;
+          // 公演は開演時間を頭に付ける（参戦する回を選んでいれば、その回の時間）
+          const sh = ev.kind !== "my" && normalizeType(ev.type) === "公演" ? parseShows(ev.time) : [];
+          const mine = sh.filter((x) => goingShowKeys(ev.id).includes(x.key));
+          const st = (mine.length ? mine : sh).map((x) => x.start).filter(Boolean)[0] || "";
+          const label = `${isGoing ? "★" : ""}${g ? g.icon : ""}${st ? st + " " : ""}${ev.kind === "my" ? cleanTitle(ev.title) : shortTitle(ev.title)}`;
           b.textContent = label;
           b.title = `${ev.group ? "[" + ev.group + "] " : ""}${ev.title || ""}`; // マウスを乗せると全文が出る
           marks.push(b);
@@ -4434,7 +4558,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
           if (e !== s) periodText = `${s.slice(5)}〜${e.slice(5)}`;
           else if (rawEnd) periodText = `期間：〜${rawEnd.slice(5)}（受付期間などの可能性あり。公式ページで確認してください）`;
         }
-        const sub = [periodText, ev.time, ev.place].filter(Boolean).map(escapeHtml).join(" ／ ");
+        const stime = isAttendable(ev) && ev.kind !== "my" ? showsText(ev) || ev.time : ev.time;
+        const sub = [periodText, stime, ev.place].filter(Boolean).map(escapeHtml).join(" ／ ");
         // 掲載元のグループに加えて、他のグループのメンバーが出る場合はそのグループのラベルも付ける
         const groupsInEvent = [...new Set([...eventGroups(ev), ...members.map(groupOfMember)].filter(Boolean))];
         const groupBadge = groupsInEvent.map((g) =>
@@ -4470,7 +4595,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         btns.className = "row-btns";
         btns.style.marginTop = "4px";
         btn.style.marginTop = "0";
-        btns.appendChild(btn);
+        if (ev.kind !== "my" && multiShows(ev)) {
+          // 昼の部・夜の部などがあるときは、回ごとに選ぶ
+          btns.insertAdjacentHTML("beforeend", showPickHtml(ev));
+          btns.querySelectorAll("[data-show]").forEach((b) => b.addEventListener("click", () => toggleShow(ev, b.dataset.show)));
+        } else btns.appendChild(btn);
         if (isGoing && isAttendable(ev)) btns.append(makeButton("📒 遠征しおり", () => openShiori(ev.id, ev), "small sh-cal"));
         if (ev.kind === "my") btns.append(makeButton("編集", () => editMyEvent(ev.id)), makeButton("削除", () => deleteMyEvent(ev)));
         else btns.append(makeButton("間違いを報告", () => toggleReportBox(row, ev)));
@@ -4556,7 +4685,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         const d = e.date ? daysBetween(now, e.date) - 1 : null;
         const left = !showDays || d === null ? "" : d < 0 ? "開催中" : d === 0 ? "今日！" : `あと${d}日`;
         const dow = e.date ? `（${"日月火水木金土"[new Date(e.date + "T00:00:00").getDay()]}）` : "";
-        const sub = [e.time, e.place].filter(Boolean).map(escapeHtml).join(" ／ ");
+        const keys = goingShowKeys(e.id);
+        const t = e.kind !== "my" && isAttendable(e) ? (keys.length ? `参戦：${showsText(e, keys)}` : showsText(e) || e.time) : e.time;
+        const sub = [t, e.place].filter(Boolean).map(escapeHtml).join(" ／ ");
         return `
           <div class="ev-row ${groupClass(e.group)}">
             <div class="hint">${escapeHtml((e.date || "日付未定").replace(/-/g, "/"))}${dow}${left ? ` <span class="${d <= 3 ? "dl-soon" : ""}">${left}</span>` : ""}</div>
@@ -4787,10 +4918,24 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         <div class="hint">📒 遠征しおり</div>
         <div class="sh-title" id="shTitle">${e.group ? `<span class="badge grp ${groupClass(e.group)}">${escapeHtml(e.group)}</span> ` : ""}${escapeHtml(cleanTitle(e.title || "（題名なし）"))}</div>
         <div class="sh-line">📅 ${escapeHtml((e.date || "日付未定").replace(/-/g, "/"))}${dow}${left ? ` <strong class="${d <= 3 ? "dl-soon" : ""}">${left}</strong>` : ""}</div>
-        ${e.time ? `<div class="sh-line">🕒 ${escapeHtml(e.time)}</div>` : ""}
+        ${e.time ? `<div class="sh-line">🕒 ${escapeHtml((ev && isAttendable(ev) && showsText(e, goingShowKeys(e.id || (s && s.id)))) || e.time)}</div>` : ""}
+        ${ev && ev.kind !== "my" && multiShows(ev) ? `<div class="sh-line">${showPickHtml(ev)}</div>` : ""}
         ${e.place ? `<div class="sh-line">📍 ${escapeHtml(e.place)}${map}</div>` : ""}
         ${ev && ev.sourceUrl ? `<div class="sh-line">${renderSafeUrlLink(ev.sourceUrl)}</div>` : ""}`;
     }
+
+    // しおりの中で回を選んだら、上の表示と旅程を作り直す
+    function refreshShioriHead() {
+      if (!shioriCur || document.getElementById("shiori").hidden) return;
+      const ev = goingEvents().find((e) => e.id === shioriCur.id) || null;
+      document.getElementById("shHead").innerHTML = shioriEventHead(ev, shioriCur);
+      renderPlan();
+    }
+    document.getElementById("shHead").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-show]"); if (!b || !shioriCur) return;
+      const ev = goingEvents().find((x) => x.id === shioriCur.id);
+      if (ev) toggleShow(ev, b.dataset.show).then(refreshShioriHead);
+    });
 
     // ----- 行き・帰り（乗り物ごと） -----
     function dayLabel(off) {
@@ -4857,8 +5002,16 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         rows.push({ day: Number(l.depDay || 0), time: l.depTime || "",
           text: `${icon(l.mode)} ${l.dep || "？"} → ${l.arrTime ? `${arrDiff}${l.arrTime.replace(/^0/, "")} ` : ""}${l.arr || "？"}${extra ? `（${extra}）` : ""}` });
       }));
-      const ev = c.time ? (String(c.time).match(/\d{1,2}:\d{2}/) || [""])[0] : "";
-      rows.push({ day: 0, time: ev.padStart(5, "0"), text: `🎤 ${c.title || "公演"}${c.time ? `（${c.time}）` : ""}`, ev: true });
+      // 公演：参戦する回を選んでいればその回だけ、昼・夜などは回ごとに並べる
+      const shows = parseShows(c.time), mineKeys = goingShowKeys(c.id);
+      const useShows = shows.filter((x) => !mineKeys.length || mineKeys.includes(x.key));
+      if (useShows.length && useShows.some((x) => x.start || x.open)) {
+        useShows.forEach((x) => rows.push({ day: 0, time: (x.open || x.start).padStart(5, "0"),
+          text: `🎤 ${c.title || "公演"}${x.label ? ` ${x.label}` : ""}（${[x.open && `開場${x.open}`, x.start && `開演${x.start}`].filter(Boolean).join("／")}）`, ev: true }));
+      } else {
+        const ev = c.time ? (String(c.time).match(/\d{1,2}:\d{2}/) || [""])[0] : "";
+        rows.push({ day: 0, time: ev.padStart(5, "0"), text: `🎤 ${c.title || "公演"}${c.time ? `（${c.time}）` : ""}`, ev: true });
+      }
       const hn = val("shHotelName");
       if (hn || val("shHotelInTime")) rows.push({ day: Number(val("shHotelInDay") || 0), time: val("shHotelInTime"), text: `🏨 チェックイン ${hn}` });
       if (val("shHotelOutTime")) rows.push({ day: Number(val("shHotelOutDay") || 0), time: val("shHotelOutTime"), text: `🏨 チェックアウト ${hn}` });
