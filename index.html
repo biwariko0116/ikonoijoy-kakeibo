@@ -2463,6 +2463,7 @@
     const isLiveCategory = () => $("expCategory").value === "チケット・公演";
     let liveAutoVal = null;   // 自動で入れた金額
     let liveAutoTitle = "";   // 自動で入れた公演名
+    let liveAutoPrice = "";   // 自動で入れた1枚の値段
     const liveLabel = (ev) => `${ev.title}（${liveDay(ev)}${ev.place ? " " + ev.place : ""}）`;
     const LIVE_FROM = "2025-08-01"; // 家計簿の公演の一覧は、この日から先
     const LIVE_WORD_RE = /ライブ|LIVE|公演|コンサート|CONCERT|ツアー|TOUR|フェス|FES|周年/i;
@@ -2484,7 +2485,19 @@
       return n >= 8 && n >= Math.min(x.length, y.length) * 0.7 && Math.max(x.length, y.length) - n <= 8;
     }
     // その公演のチケット代（記事に書いてあればそれ、なければ同じツアーのほかの日のもの）
-    function livePrices(ev) {
+    // 記事から読んだ席の名前が文の切れはし（「≠ME GRAND CONCERT」に など）なら、「指定席」にする。
+    // 同じ値段のちゃんとした席がほかにあれば、切れはしのほうは出さない
+    function cleanSeats(list) {
+      const junk = (n) => /[「」『』]|=LOVE|＝LOVE|≠ME|≒JOY|[にでをはが]$/.test(n) || String(n).length > 14;
+      const out = [];
+      list.forEach((p) => {
+        if (!junk(p.name)) out.push(p);
+        else if (!list.some((q) => q !== p && !junk(q.name) && q.price === p.price)) out.push({ ...p, name: "指定席" });
+      });
+      return out.filter((p, i) => out.findIndex((q) => q.name === p.name) === i);
+    }
+    function livePrices(ev) { return cleanSeats(livePricesRaw(ev)); }
+    function livePricesRaw(ev) {
       if (!ev) return [];
       if (ev.ticketPrices && ev.ticketPrices.length) return ev.ticketPrices;
       const days = (d) => new Date(`${d}T12:00:00`).getTime() / 86400000;
@@ -2703,12 +2716,18 @@
       updateExpLive();
       const first = livePrices(ev)[0];
       if (first) $("expSeat").value = first.name;
+      else if (liveAutoPrice && $("expTicketPrice").value === liveAutoPrice) {
+        // 値段がわからない公演に変えたら、前の公演の値段は消す（自分で入れた値段は残す）
+        $("expTicketPrice").value = "";
+        liveAutoPrice = "";
+        if (liveAutoVal !== null && $("expAmount").value === String(liveAutoVal)) { $("expAmount").value = ""; liveAutoVal = null; $("expAmountHint").textContent = ""; }
+      }
       if (!(Number($("expTicketCount").value) >= 1)) $("expTicketCount").value = 1;
       $("expSeat").dispatchEvent(new Event("change"));
     });
     $("expSeat").addEventListener("change", () => {
       const ev = currentLive(), p = livePrices(ev).find((x) => x.name === $("expSeat").value);
-      if (p) $("expTicketPrice").value = String(p.price);
+      if (p) { $("expTicketPrice").value = String(p.price); liveAutoPrice = String(p.price); }
       renderSeatChips();
       liveAmount();
     });
