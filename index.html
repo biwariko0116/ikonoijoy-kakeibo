@@ -476,7 +476,11 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
 .sh-add { display: flex; gap: 6px; margin-top: 8px; }
 .sh-add input { flex: 1; }
 .sh-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; gap: 8px; }
-.sh-btn-row { margin-top: 6px; }
+.sh-btn-row { margin-top: 8px; }
+.sh-open { font-size: 0.9rem !important; padding: 7px 16px !important; }
+.tab-btn { position: relative; }
+.new-dot { display: inline-block; margin-left: 4px; background: #ff3d7f; color: #fff; font-size: 9px; font-weight: 700; line-height: 1; padding: 2px 4px; border-radius: 999px; vertical-align: top; }
+@media (max-width: 640px) { .new-dot { position: absolute; top: 0; right: 14px; margin: 0; font-size: 8.5px; } }
   </style>
 </head>
 <body>
@@ -922,7 +926,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     <section id="going" class="panel">
       <div class="card">
         <h2>これからの参戦予定・チェックした予定</h2>
-        <p class="hint">カレンダーで日付を選び、予定の「参戦する」「チェックする」ボタンを押すとここに追加されます。参戦する予定は「📒 遠征しおり」で、行き方・泊まるところ・持ち物をまとめられます（自分だけが見られます）。</p>
+        <p class="hint">カレンダーで日付を選び、予定の「参戦する」「チェックする」ボタンを押すとここに追加されます。参戦する予定の「📒 遠征しおりを作る」を押すと、行き方・泊まるところ・持ち物をまとめられます（自分だけが見られます）。カレンダーで予定を開いたときにも出ます。</p>
         <div id="goingList"></div>
       </div>
 
@@ -1212,7 +1216,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     const TOUR = [
       { icon: "💖", title: "ようこそ！", text: "<p>＝LOVE・≠ME・≒JOY の推し活を、ひとつにまとめるアプリです。</p><ul><li>使ったお金の記録（家計簿）</li><li>公式の予定のカレンダー</li></ul><p>この2つを中心に使います。</p>" },
       { icon: "📅", title: "予定は自動で入ります", text: "<ul><li>公式サイトのお知らせから、ライブ・お話し会・テレビ出演などの予定が<b>自動で</b>カレンダーに入ります。</li><li>カレンダーの上の欄で<b>グループ・メンバー</b>を選ぶと、その人の予定だけになります。</li><li>「ジャンル・表示の絞り込み」で、ライブだけ・グッズだけなども選べます。</li></ul>" },
-      { icon: "⭐", title: "行く予定には「参戦する」", text: "<ul><li>カレンダーで日付を押して予定を開き、「参戦する」を押すと★が付きます。</li><li>「参戦予定・使い方」タブに、行く予定がまとまって出ます。</li><li>申込の締切はカレンダーと「締切」タブに出るので、忘れにくくなります。</li></ul>" },
+      { icon: "⭐", title: "行く予定には「参戦する」", text: "<ul><li>カレンダーで日付を押して予定を開き、「参戦する」を押すと★が付きます。</li><li>「参戦予定・使い方」タブに、行く予定がまとまって出ます。</li><li>参戦する予定には「📒 遠征しおり」ボタンが出ます。行き方・泊まるところ・持ち物をまとめられます。</li><li>申込の締切はカレンダーと「締切」タブに出るので、忘れにくくなります。</li></ul>" },
       { icon: "💰", title: "お金の記録はかんたん", text: "<ul><li>「家計簿」で、日付・カテゴリ・メンバー・金額を入れます。</li><li>CDやBlu-rayは、作品と種類を選ぶと<b>値段が自動で</b>入ります。</li><li>ライブのチケットは、公演を選ぶと<b>チケット代が自動で</b>入ります。</li><li>メンバーごと・月ごとの合計も見られます。</li></ul>" },
       { icon: "🔐", title: "ログインすると安心", text: "<ul><li>ログインしなくても試せます（記録はこの端末だけに残ります）。</li><li>「Googleでログイン」すると記録がクラウドに保存され、<b>スマホとパソコンの両方</b>で見られます。</li><li>予定がまちがっていたら、予定の「間違いを報告」から教えてください。</li></ul>" },
     ];
@@ -4273,6 +4277,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         btns.style.marginTop = "4px";
         btn.style.marginTop = "0";
         btns.appendChild(btn);
+        if (isGoing && isAttendable(ev)) btns.append(makeButton("📒 遠征しおり", () => openShiori(ev.id, ev), "small sh-cal"));
         if (ev.kind === "my") btns.append(makeButton("編集", () => editMyEvent(ev.id)), makeButton("削除", () => deleteMyEvent(ev)));
         else btns.append(makeButton("間違いを報告", () => toggleReportBox(row, ev)));
         row.appendChild(btns);
@@ -4368,7 +4373,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
             </div>
             ${sub ? `<div class="hint">${sub}</div>` : ""}
             ${e.kind === "my" ? partsHtml(e) : ""}
-            ${isAttendable(e) ? `<div class="sh-btn-row"><button type="button" class="small secondary sh-open" data-id="${escapeHtml(e.id)}">📒 遠征しおり</button></div>` : ""}
+            ${isAttendable(e) ? `<div class="sh-btn-row">${shioriButtonHtml(e)}</div>` : ""}
           </div>`;
       };
       document.getElementById("goingList").innerHTML = upcoming.map((e) => row(e, true)).join("")
@@ -4393,6 +4398,29 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     ];
     const SHIORI_FIELDS = { go: "shGo", back: "shBack", hotel: "shHotel", meet: "shMeet", memo: "shMemo" };
     let shioriMap = null, shioriUid = null, shioriParts = 1, shioriCur = null, shioriTimer = null, shioriDirty = false;
+
+    // 参戦予定の「遠征しおり」ボタン。しおりを読み込んだあとなら、持ち物の進み具合も出す
+    function shioriButtonHtml(e) {
+      const s = shioriMap && shioriUid === (currentUser ? currentUser.uid : "") ? shioriMap.get(e.id) : null;
+      const items = s && Array.isArray(s.items) ? s.items : [];
+      const label = s ? `📒 しおりを見る${items.length ? `（持ち物 ${items.filter((x) => x.done).length}/${items.length}）` : ""}` : "📒 遠征しおりを作る";
+      return `<button type="button" class="small sh-open" data-id="${escapeHtml(e.id)}">${escapeHtml(label)}</button>`;
+    }
+    // しおりを一度も開いていない人には、参戦予定タブに「NEW」を出す
+    function markShioriSeen() {
+      try { localStorage.setItem("oshi_seenShiori", "1"); } catch {}
+      document.querySelectorAll(".new-dot").forEach((d) => d.remove());
+    }
+    try {
+      if (localStorage.getItem("oshi_seenShiori") !== "1") {
+        document.querySelector('.tab-btn[data-tab="going"]').insertAdjacentHTML("beforeend", '<span class="new-dot">NEW</span>');
+      }
+    } catch {}
+    // 参戦予定タブを開いたら、しおりを読み込んで「持ち物 ○/○」を出す（読み取りは最初の1回だけ）
+    document.querySelector('.tab-btn[data-tab="going"]').addEventListener("click", () => {
+      if (!goingEvents().some(isAttendable)) return;
+      loadShioriMap().then(renderGoingList).catch((e) => console.warn("しおりの読み込みに失敗:", e));
+    });
 
     async function loadShioriMap() {
       const uid = currentUser ? currentUser.uid : "";
@@ -4479,6 +4507,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       try {
         await writeShiori();
         setShioriStatus("保存しました");
+        renderGoingList();
       } catch (e) {
         shioriDirty = true;
         setShioriStatus("保存できませんでした（通信を確認してください）");
@@ -4486,8 +4515,9 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       }
     }
 
-    async function openShiori(id) {
-      const ev = goingEvents().find((e) => e.id === id) || null;
+    async function openShiori(id, given) {
+      markShioriSeen();
+      const ev = given || goingEvents().find((e) => e.id === id) || null;
       const box = document.getElementById("shiori");
       document.getElementById("shBody").hidden = true;
       document.getElementById("shHead").innerHTML = ev ? shioriEventHead(ev, {}) : "";
@@ -4567,6 +4597,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         await writeShiori();
         document.getElementById("shiori").hidden = true;
         shioriCur = null;
+        renderGoingList();
       } catch (e) {
         setShioriStatus("消せませんでした（通信を確認してください）");
       }
