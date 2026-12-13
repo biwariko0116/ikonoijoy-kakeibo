@@ -460,6 +460,22 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
   .tab-btn:not(.active) { opacity: .55; }
 }
 
+/* 遠征しおり */
+.shiori-box { max-width: 520px; max-height: 90vh; overflow-y: auto; padding: 22px 18px 16px; }
+.shiori-head { background: var(--bg-top); border-radius: 14px; padding: 12px 14px; margin: 18px 0 6px; }
+.shiori-head .sh-title { font-size: 17px; font-weight: 700; margin: 4px 0 6px; line-height: 1.4; }
+.shiori-head .sh-line { font-size: 14px; margin: 2px 0; }
+.shiori-sec { margin-top: 14px; }
+.shiori-sec h3 { font-size: 15px; margin: 0 0 6px; }
+.shiori-sec textarea { min-height: 2.6em; resize: vertical; }
+.sh-item { display: flex; align-items: center; gap: 6px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.sh-item label { flex: 1; display: flex; align-items: center; cursor: pointer; margin: 0; font-size: 15px; }
+.sh-item.done label span { color: var(--muted); text-decoration: line-through; }
+.sh-item .sh-del { background: none; border: none; color: #aaa; font-size: 16px; padding: 2px 8px; }
+.sh-add { display: flex; gap: 6px; margin-top: 8px; }
+.sh-add input { flex: 1; }
+.sh-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; gap: 8px; }
+.sh-btn-row { margin-top: 6px; }
   </style>
 </head>
 <body>
@@ -902,7 +918,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
 
       <div class="card">
         <h2>これからの参戦予定・チェックした予定</h2>
-        <p class="hint">カレンダーで日付を選び、予定の「参戦する」「チェックする」ボタンを押すとここに追加されます。</p>
+        <p class="hint">カレンダーで日付を選び、予定の「参戦する」「チェックする」ボタンを押すとここに追加されます。参戦する予定は「📒 遠征しおり」で、行き方・泊まるところ・持ち物をまとめられます（自分だけが見られます）。</p>
         <div id="goingList"></div>
       </div>
 
@@ -939,6 +955,31 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       <div class="tour-nav">
         <button type="button" id="tourBack" class="secondary">戻る</button>
         <button type="button" id="tourNext">次へ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 遠征しおり（自分だけが見る） -->
+  <div id="shiori" class="tour" role="dialog" aria-modal="true" aria-labelledby="shTitle" hidden>
+    <div class="tour-box shiori-box">
+      <button type="button" id="shClose" class="tour-skip">閉じる ✕</button>
+      <div id="shHead" class="shiori-head"></div>
+      <div id="shBody">
+        <div class="shiori-sec"><h3>🚄 行き</h3><textarea id="shGo" rows="2" placeholder="例：のぞみ 8:00 京都 → 10:15 東京"></textarea></div>
+        <div class="shiori-sec"><h3>🏠 帰り</h3><textarea id="shBack" rows="2" placeholder="例：夜行バス 22:30 東京駅 八重洲口"></textarea></div>
+        <div class="shiori-sec"><h3>🏨 泊まるところ</h3><textarea id="shHotel" rows="2" placeholder="例：○○ホテル（チェックイン15時・予約番号は予約メールに）"></textarea></div>
+        <div class="shiori-sec"><h3>👭 いっしょに行く人・待ち合わせ</h3><textarea id="shMeet" rows="2" placeholder="例：〇〇ちゃんと 国際展示場駅の改札 16:00"></textarea></div>
+        <div class="shiori-sec"><h3>📝 メモ</h3><textarea id="shMemo" rows="3" placeholder="例：物販は朝10時から／ご飯はここに行きたい"></textarea></div>
+        <div class="shiori-sec">
+          <h3>✅ 持ち物 <span id="shCount" class="hint"></span></h3>
+          <div id="shItems"></div>
+          <div class="sh-add"><input id="shNewItem" type="text" maxlength="40" placeholder="持ち物を足す"><button type="button" id="shAddItem" class="small">足す</button></div>
+        </div>
+        <div class="sh-foot">
+          <span id="shStatus" class="hint"></span>
+          <button type="button" id="shDelete" class="secondary small">このしおりを消す</button>
+        </div>
+        <p class="hint" style="margin:10px 0 0;">しおりは自分だけが見られます（ほかの人には見えません）。書いた内容は自動で保存されます。</p>
       </div>
     </div>
   </div>
@@ -4290,13 +4331,18 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       });
     }
 
-    function renderGoingList() {
-      const now = localDateStr();
-      const all = [
+    // 参戦予定・チェックした予定（公式の予定と自分の予定）
+    function goingEvents() {
+      return [
         ...mergeDuplicates([...officialEvents, ...Object.values(archiveByDate).flat().filter((e) => goingIds.has(e.id))]).map((e) => ({ ...e, kind: "official" })),
         ...myEvents.map((e) => ({ ...e, kind: "my" }))
       ].filter((e) => goingIds.has(e.id))
        .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+    }
+
+    function renderGoingList() {
+      const now = localDateStr();
+      const all = goingEvents();
       // 何日か続く予定は、最後の日が過ぎるまで「これから」に入れる
       const isPast = (e) => Boolean(e.date) && displayRange(e)[1] < now;
       const upcoming = all.filter((e) => !isPast(e));
@@ -4318,6 +4364,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
             </div>
             ${sub ? `<div class="hint">${sub}</div>` : ""}
             ${e.kind === "my" ? partsHtml(e) : ""}
+            ${isAttendable(e) ? `<div class="sh-btn-row"><button type="button" class="small secondary sh-open" data-id="${escapeHtml(e.id)}">📒 遠征しおり</button></div>` : ""}
           </div>`;
       };
       document.getElementById("goingList").innerHTML = upcoming.map((e) => row(e, true)).join("")
@@ -4332,6 +4379,194 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         return `<details data-year="${y}" ${(y in opened ? opened[y] : i === 0) ? "open" : ""}><summary>${y}年（${list.length}件）</summary>${list.map((e) => row(e, false)).join("")}</details>`;
       }).join("") || `<p class="hint">まだ参戦履歴はありません。</p>`;
     }
+
+    // ===== 遠征しおり（自分だけが見る） =====
+    // しおりは users/{uid}/shiori/__pack に1つの束として保存する（ルールで本人しか読めない）。
+    // しおりを開いたときに1回だけ読み込み、保存は手元の内容で上書きするので読み取りを使わない。
+    const SHIORI_DEFAULT_ITEMS = [
+      "チケット（電子チケットのアプリ・スマホの充電）", "本人確認書類（身分証）", "ペンライト・予備の電池",
+      "推しタオル・うちわ", "モバイルバッテリー・充電ケーブル", "財布・交通系IC", "交通・宿の予約の確認", "雨具・防寒具"
+    ];
+    const SHIORI_FIELDS = { go: "shGo", back: "shBack", hotel: "shHotel", meet: "shMeet", memo: "shMemo" };
+    let shioriMap = null, shioriUid = null, shioriParts = 1, shioriCur = null, shioriTimer = null, shioriDirty = false;
+
+    async function loadShioriMap() {
+      const uid = currentUser ? currentUser.uid : "";
+      if (shioriMap && shioriUid === uid) return shioriMap;
+      let local = {};
+      try { local = JSON.parse(localStorage.getItem("oshi_shiori") || "{}") || {}; } catch {}
+      if (!uid) {
+        shioriMap = new Map(Object.entries(local)); shioriUid = uid; shioriParts = 1;
+        return shioriMap;
+      }
+      const hs = await getDoc(packRef(uid, "shiori"));
+      let text = "", parts = 1;
+      if (hs.exists()) {
+        const head = hs.data();
+        text = head.data || "";
+        parts = Number(head.parts || 1);
+        for (let i = 1; i < parts; i++) { const ps = await getDoc(packRef(uid, "shiori", i)); text += ps.exists() ? ps.data().data || "" : ""; }
+      }
+      const map = new Map((text ? JSON.parse(text) : []).map((x) => [x.id, x]));
+      shioriMap = map; shioriUid = uid; shioriParts = parts;
+      // ログインする前にブラウザで作ったしおりを、クラウドへ移す
+      const moved = Object.values(local).filter((x) => x && x.id && !map.has(x.id));
+      if (moved.length) { moved.forEach((x) => map.set(x.id, x)); await writeShiori(); }
+      if (Object.keys(local).length) { try { localStorage.removeItem("oshi_shiori"); } catch {} }
+      return shioriMap;
+    }
+
+    async function writeShiori() {
+      if (!shioriUid) {
+        localStorage.setItem("oshi_shiori", JSON.stringify(Object.fromEntries(shioriMap)));
+        return;
+      }
+      if (!currentUser || currentUser.uid !== shioriUid) throw new Error("ログインが切れました");
+      const { chunks, head } = packFields({ items: shioriMap, legacy: new Set() });
+      for (let i = 1; i < chunks.length; i++) await setDoc(packRef(shioriUid, "shiori", i), { data: chunks[i] });
+      await setDoc(packRef(shioriUid, "shiori"), head);
+      for (let i = chunks.length; i < shioriParts; i++) await deleteDoc(packRef(shioriUid, "shiori", i));
+      shioriParts = chunks.length;
+    }
+
+    function shioriEventHead(ev, s) {
+      const e = ev || { title: s.title, date: s.date, time: s.time, place: s.place, group: s.group };
+      const now = localDateStr();
+      const dow = e.date ? `（${"日月火水木金土"[new Date(e.date + "T00:00:00").getDay()]}）` : "";
+      const d = e.date ? daysBetween(now, e.date) - 1 : null;
+      const left = d === null ? "" : d < 0 ? "" : d === 0 ? "今日！" : `あと${d}日`;
+      const map = e.place ? ` <a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(e.place)}" target="_blank" rel="noopener noreferrer">地図</a>` : "";
+      return `
+        <div class="hint">📒 遠征しおり</div>
+        <div class="sh-title" id="shTitle">${e.group ? `<span class="badge grp ${groupClass(e.group)}">${escapeHtml(e.group)}</span> ` : ""}${escapeHtml(cleanTitle(e.title || "（題名なし）"))}</div>
+        <div class="sh-line">📅 ${escapeHtml((e.date || "日付未定").replace(/-/g, "/"))}${dow}${left ? ` <strong class="${d <= 3 ? "dl-soon" : ""}">${left}</strong>` : ""}</div>
+        ${e.time ? `<div class="sh-line">🕒 ${escapeHtml(e.time)}</div>` : ""}
+        ${e.place ? `<div class="sh-line">📍 ${escapeHtml(e.place)}${map}</div>` : ""}
+        ${ev && ev.sourceUrl ? `<div class="sh-line">${renderSafeUrlLink(ev.sourceUrl)}</div>` : ""}`;
+    }
+
+    function renderShioriItems() {
+      const items = shioriCur.items;
+      document.getElementById("shItems").innerHTML = items.map((it, i) => `
+        <div class="sh-item ${it.done ? "done" : ""}">
+          <label><input type="checkbox" data-i="${i}" ${it.done ? "checked" : ""}><span>${escapeHtml(it.t)}</span></label>
+          <button type="button" class="sh-del" data-i="${i}" aria-label="${escapeHtml(it.t)}を消す">✕</button>
+        </div>`).join("") || `<p class="hint">持ち物はまだありません。</p>`;
+      const done = items.filter((x) => x.done).length;
+      document.getElementById("shCount").textContent = items.length ? `${done}/${items.length}` : "";
+    }
+
+    function setShioriStatus(t) { document.getElementById("shStatus").textContent = t; }
+
+    function shioriChanged(delay = 800) {
+      shioriDirty = true;
+      setShioriStatus("保存しています…");
+      clearTimeout(shioriTimer);
+      shioriTimer = setTimeout(saveShioriNow, delay);
+    }
+
+    async function saveShioriNow() {
+      clearTimeout(shioriTimer);
+      if (!shioriCur || !shioriDirty) return;
+      shioriDirty = false;
+      Object.entries(SHIORI_FIELDS).forEach(([k, id]) => { shioriCur[k] = document.getElementById(id).value.slice(0, 2000); });
+      shioriCur.updatedAt = new Date().toISOString();
+      shioriMap.set(shioriCur.id, JSON.parse(JSON.stringify(shioriCur)));
+      try {
+        await writeShiori();
+        setShioriStatus("保存しました");
+      } catch (e) {
+        shioriDirty = true;
+        setShioriStatus("保存できませんでした（通信を確認してください）");
+        console.warn("しおりの保存に失敗:", e);
+      }
+    }
+
+    async function openShiori(id) {
+      const ev = goingEvents().find((e) => e.id === id) || null;
+      const box = document.getElementById("shiori");
+      document.getElementById("shBody").hidden = true;
+      document.getElementById("shHead").innerHTML = ev ? shioriEventHead(ev, {}) : "";
+      box.hidden = false;
+      setShioriStatus("");
+      try {
+        await loadShioriMap();
+      } catch (e) {
+        document.getElementById("shHead").innerHTML += `<p class="hint">しおりを読み込めませんでした。通信を確認して、もう一度開いてください。</p>`;
+        console.warn("しおりの読み込みに失敗:", e);
+        return;
+      }
+      const saved = shioriMap.get(id);
+      shioriCur = saved ? JSON.parse(JSON.stringify(saved))
+        : { id, items: SHIORI_DEFAULT_ITEMS.map((t) => ({ t, done: false })) };
+      if (!Array.isArray(shioriCur.items)) shioriCur.items = [];
+      if (ev) Object.assign(shioriCur, { title: cleanTitle(ev.title || ""), date: ev.date || "", time: ev.time || "", place: ev.place || "", group: ev.group || "" });
+      shioriDirty = false;
+      document.getElementById("shHead").innerHTML = shioriEventHead(ev, shioriCur);
+      Object.entries(SHIORI_FIELDS).forEach(([k, fid]) => { document.getElementById(fid).value = shioriCur[k] || ""; });
+      document.getElementById("shNewItem").value = "";
+      document.getElementById("shDelete").hidden = !saved;
+      renderShioriItems();
+      document.getElementById("shBody").hidden = false;
+    }
+
+    async function closeShiori() {
+      if (shioriDirty) await saveShioriNow();
+      document.getElementById("shiori").hidden = true;
+      shioriCur = null;
+    }
+
+    ["goingList", "pastGoingList"].forEach((wid) => {
+      document.getElementById(wid).addEventListener("click", (e) => {
+        const b = e.target.closest(".sh-open");
+        if (b) openShiori(b.dataset.id);
+      });
+    });
+    Object.values(SHIORI_FIELDS).forEach((fid) => document.getElementById(fid).addEventListener("input", () => shioriChanged()));
+    document.getElementById("shItems").addEventListener("change", (e) => {
+      const i = Number(e.target.dataset.i);
+      if (e.target.type !== "checkbox" || !shioriCur || !shioriCur.items[i]) return;
+      shioriCur.items[i].done = e.target.checked;
+      renderShioriItems();
+      shioriChanged(400);
+    });
+    document.getElementById("shItems").addEventListener("click", (e) => {
+      const b = e.target.closest(".sh-del");
+      if (!b || !shioriCur) return;
+      shioriCur.items.splice(Number(b.dataset.i), 1);
+      renderShioriItems();
+      shioriChanged(400);
+    });
+    function addShioriItem() {
+      const inp = document.getElementById("shNewItem");
+      const t = inp.value.trim().slice(0, 40);
+      if (!t || !shioriCur) return;
+      if (shioriCur.items.length >= 60) { setShioriStatus("持ち物は60個までです"); return; }
+      shioriCur.items.push({ t, done: false });
+      inp.value = "";
+      renderShioriItems();
+      shioriChanged(400);
+    }
+    document.getElementById("shAddItem").addEventListener("click", addShioriItem);
+    document.getElementById("shNewItem").addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); addShioriItem(); }
+    });
+    document.getElementById("shClose").addEventListener("click", closeShiori);
+    document.getElementById("shiori").addEventListener("click", (e) => { if (e.target.id === "shiori") closeShiori(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !document.getElementById("shiori").hidden) closeShiori(); });
+    document.getElementById("shDelete").addEventListener("click", async () => {
+      if (!shioriCur || !confirm("このしおりを消しますか？（書いた内容は元に戻せません）")) return;
+      clearTimeout(shioriTimer);
+      shioriDirty = false;
+      shioriMap.delete(shioriCur.id);
+      try {
+        await writeShiori();
+        document.getElementById("shiori").hidden = true;
+        shioriCur = null;
+      } catch (e) {
+        setShioriStatus("消せませんでした（通信を確認してください）");
+      }
+    });
 
     // 「参戦予定・使い方」タブの、締切が近い申込の一覧（絞り込みに関係なく全部）
     function renderDeadlineList() {
