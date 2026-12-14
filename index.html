@@ -1455,7 +1455,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     // ===== 新しい版のお知らせ =====
     // スマホは前に読んだページを使い回すことがあるので、小さな version.txt だけを毎回取りにいき、
     // この画面の版と違えば「新しい版があります」を出す（version.txt は公開のたびに書きかえる）
-    const APP_VERSION = "20261213-175938";
+    const APP_VERSION = "20261214-015039";
     let lastUpdCheck = 0;
     async function checkUpdate() {
       if (Date.now() - lastUpdCheck < 10 * 60 * 1000) return;
@@ -3959,6 +3959,18 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       if (a.sourceUrl && a.sourceUrl === b.sourceUrl && norm(a.time) && norm(a.time) === norm(b.time)) return true;
       // 片方が「メディア出演」のような中身のない名前なら、同じ記事・同じ日で同じ予定
       if ((isGenericTitle(a.title) || isGenericTitle(b.title)) && a.sourceUrl && a.sourceUrl === b.sourceUrl) return true;
+      // 片方が「メディア出演」のような名前で、同じグループ・同じ開始時間・同じ放送局（会場）なら、記事が違っても同じ予定
+      // （「CDTVライブ！ライブ！… 18:30〜21:30 TBS系」と「メディア出演 18:30～21:30 TBS」など）
+      if (isGenericTitle(a.title) || isGenericTitle(b.title)) {
+        const startOf = (t) => (String(t || "").normalize("NFKC").match(/\d{1,2}:\d{2}/) || [""])[0].padStart(5, "0");
+        const pl = (p) => normPlace(p).replace(/系$/, "");
+        const pa = pl(a.place), pb = pl(b.place);
+        if (eventGroups(a).some((g) => eventGroups(b).includes(g)) && startOf(a.time).trim() && startOf(a.time) === startOf(b.time)
+          && (!pa || !pb || pa.includes(pb) || pb.includes(pa))) return true;
+        // 両方とも「メディア出演」のような名前で、開始時間か局がはっきり違うなら別の番組
+        if (isGenericTitle(a.title) && isGenericTitle(b.title)
+          && ((startOf(a.time).trim() && startOf(b.time).trim() && startOf(a.time) !== startOf(b.time)) || (pa && pb && !pa.includes(pb) && !pb.includes(pa)))) return false;
+      }
       const ka = titleKey(a.title), kb = titleKey(b.title);
       const shorter = Math.min(ka.length, kb.length);
       const common = ka && kb ? longestCommon(ka, kb) : 0;
