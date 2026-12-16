@@ -518,6 +518,45 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
 #updBar { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 2000; background: #2b2230; color: #fff; border-radius: 999px; padding: 8px 8px 8px 16px; display: flex; gap: 10px; align-items: center; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); white-space: nowrap; }
 #updBar[hidden] { display: none; }
 #updBar button { padding: 6px 14px; font-size: 13px; }
+    /* ===== さわり心地 ===== */
+    button, .cal-day, .ev-row, .tab-btn { -webkit-tap-highlight-color: transparent; }
+    button, .cal-day:not(.empty), .ev-row { transition: transform .22s cubic-bezier(.3,1.5,.5,1), background-color .2s, box-shadow .2s, filter .2s; }
+    button:active { transform: scale(.9); filter: brightness(.93); transition-duration: .05s; }
+    .cal-day:not(.empty):active { transform: scale(.9); background: #f4e8f0; transition-duration: .05s; }
+    .ev-row:active { transform: scale(.97); background: #faf3f7; transition-duration: .05s; }
+    /* タブ：選んだ印がすーっと動く */
+    .tabs .m-ind { position: absolute; z-index: 0; pointer-events: none; transition: left .38s cubic-bezier(.3,1.3,.5,1), top .38s, width .38s cubic-bezier(.3,1.3,.5,1), height .38s; }
+    .tabs .tab-btn { position: relative; z-index: 1; }
+    @media (min-width: 641px) {
+      .tabs { position: relative; }
+      .tab-btn.active { box-shadow: none !important; }
+      .tabs .m-ind { height: 3px !important; border-radius: 3px; background: var(--accent); }
+      .tab-btn::before { display: inline-block; }
+    }
+    @media (max-width: 640px) {
+      .tabs .m-ind { border-radius: 14px; background: color-mix(in srgb, var(--accent) 15%, transparent); }
+    }
+    @keyframes mPop { 0% { transform: scale(1); } 35% { transform: scale(1.35) translateY(-3px); } 70% { transform: scale(.92); } 100% { transform: scale(1); } }
+    .tab-btn.m-pop::before { animation: mPop .45s cubic-bezier(.3,1.4,.5,1); }
+    /* 画面の出かた */
+    @keyframes mPanelIn { from { opacity: 0; transform: translateY(22px) scale(.985); } to { opacity: 1; transform: none; } }
+    .panel.active.m-in { animation: mPanelIn .38s cubic-bezier(.2,.9,.25,1) both; }
+    @keyframes mRowIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .m-rows .ev-row { animation: mRowIn .36s cubic-bezier(.2,.9,.25,1) both; }
+    @keyframes mSlideL { from { opacity: 0; transform: translateX(60%); } to { opacity: 1; transform: none; } }
+    @keyframes mSlideR { from { opacity: 0; transform: translateX(-60%); } to { opacity: 1; transform: none; } }
+    .m-next { animation: mSlideL .34s cubic-bezier(.2,.9,.25,1) both; }
+    .m-prev { animation: mSlideR .34s cubic-bezier(.2,.9,.25,1) both; }
+    #calGrid { touch-action: pan-y; }
+    .m-back { transition: transform .35s cubic-bezier(.3,1.4,.5,1), opacity .35s !important; }
+    /* 小窓 */
+    @keyframes mBgIn { from { background-color: rgba(20,20,30,0); } to { background-color: rgba(20,20,30,.55); } }
+    @keyframes mBoxIn { from { opacity: 0; transform: scale(.3); } 70% { opacity: 1; transform: scale(1.03); } to { opacity: 1; transform: none; } }
+    .tour.m-open { animation: mBgIn .25s ease both; }
+    .tour.m-open .tour-box { animation: mBoxIn .42s cubic-bezier(.2,.9,.3,1) both; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; }
+    }
   </style>
 </head>
 <body>
@@ -1455,7 +1494,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     // ===== 新しい版のお知らせ =====
     // スマホは前に読んだページを使い回すことがあるので、小さな version.txt だけを毎回取りにいき、
     // この画面の版と違えば「新しい版があります」を出す（version.txt は公開のたびに書きかえる）
-    const APP_VERSION = "20261214-015039";
+    const APP_VERSION = "20261216-083723";
     let lastUpdCheck = 0;
     async function checkUpdate() {
       if (Date.now() - lastUpdCheck < 10 * 60 * 1000) return;
@@ -5644,6 +5683,70 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     renderPartInputs();
     renderCourseInputs();
     renderAll();
+  </script>
+  <script>
+  // ===== さわり心地 =====
+  (() => {
+    document.addEventListener("touchstart", () => {}, { passive: true });
+    const $ = (id) => document.getElementById(id);
+    const replay = (el, cls) => { if (!el) return; el.classList.remove("m-in","m-next","m-prev","m-rows"); void el.offsetWidth; el.classList.add(cls); };
+    const stagger = (el) => { if (!el) return; el.querySelectorAll(".ev-row").forEach((r, i) => r.style.animationDelay = Math.min(i, 10) * 40 + "ms"); replay(el, "m-rows"); };
+    // タブの印
+    const tabs = document.querySelector(".tabs");
+    const ind = document.createElement("div"); ind.className = "m-ind"; tabs.prepend(ind);
+    const placeInd = (instant) => {
+      const a = tabs.querySelector(".tab-btn.active"); if (!a) return;
+      if (instant) ind.style.transition = "none";
+      const wide = innerWidth > 640;
+      ind.style.left = a.offsetLeft + (wide ? 8 : 3) + "px";
+      ind.style.width = a.offsetWidth - (wide ? 16 : 6) + "px";
+      ind.style.top = (wide ? a.offsetTop + a.offsetHeight - 3 : a.offsetTop) + "px";
+      ind.style.height = (wide ? 3 : a.offsetHeight) + "px";
+      if (instant) { void ind.offsetWidth; ind.style.transition = ""; }
+    };
+    placeInd(true); addEventListener("resize", () => placeInd(true)); setTimeout(() => placeInd(true), 500);
+    new MutationObserver(() => placeInd(false)).observe(tabs, { attributes: true, subtree: true, attributeFilter: ["class"] });
+    let lastX = innerWidth / 2, lastY = innerHeight / 2;
+    document.addEventListener("pointerdown", (e) => { lastX = e.clientX; lastY = e.clientY; }, true);
+    document.addEventListener("click", (e) => {
+      const t = e.target; if (!t.closest) return;
+      const tab = t.closest(".tab-btn");
+      if (tab) { replay(tab, "m-pop"); tab.classList.remove("m-in"); requestAnimationFrame(() => { const p = $(tab.dataset.tab); replay(p, "m-in"); }); }
+      if (t.closest(".cal-day:not(.empty)")) requestAnimationFrame(() => stagger($("dayCard")));
+      if (t.closest("#nextMonthBtn")) requestAnimationFrame(() => replay($("calGrid"), "m-next"));
+      if (t.closest("#prevMonthBtn")) requestAnimationFrame(() => replay($("calGrid"), "m-prev"));
+    });
+    // カレンダーを指で左右にはらって月を送る
+    const grid = $("calGrid");
+    let sx = 0, sy = 0, dx = 0, drag = false, decided = false;
+    grid.addEventListener("touchstart", (e) => { const p = e.touches[0]; sx = p.clientX; sy = p.clientY; dx = 0; drag = false; decided = false; grid.classList.remove("m-back"); }, { passive: true });
+    grid.addEventListener("touchmove", (e) => {
+      const p = e.touches[0]; const x = p.clientX - sx, y = p.clientY - sy;
+      if (!decided && (Math.abs(x) > 8 || Math.abs(y) > 8)) { decided = true; drag = Math.abs(x) > Math.abs(y) * 1.2; }
+      if (!drag) return;
+      dx = x; grid.style.transform = `translateX(${dx * 0.7}px)`; grid.style.opacity = String(1 - Math.min(Math.abs(dx) / 600, .4));
+    }, { passive: true });
+    grid.addEventListener("touchend", () => {
+      if (!drag) return;
+      grid.style.transform = ""; grid.style.opacity = "";
+      if (Math.abs(dx) > 60) { const btn = dx < 0 ? $("nextMonthBtn") : $("prevMonthBtn"); btn.click(); }
+      else { grid.classList.add("m-back"); }
+      drag = false;
+    });
+    grid.addEventListener("click", (e) => { if (Math.abs(dx) > 10) { e.stopPropagation(); e.preventDefault(); dx = 0; } }, true);
+    // 小窓：押した場所から開く（閉じるのはすぐ。アプリ側の開け閉めのじゃまをしないため）
+    document.querySelectorAll(".tour").forEach((ov) => {
+      const box = ov.querySelector(".tour-box");
+      let shown = !ov.hidden;
+      new MutationObserver(() => {
+        if (!ov.hidden && !shown) {
+          shown = true;
+          if (box) { const r = box.getBoundingClientRect(); box.style.transformOrigin = `${lastX - r.left}px ${lastY - r.top}px`; }
+          replay(ov, "m-open");
+        } else if (ov.hidden) { shown = false; ov.classList.remove("m-open"); }
+      }).observe(ov, { attributes: true, attributeFilter: ["hidden"] });
+    });
+  })();
   </script>
 </body>
 </html>
