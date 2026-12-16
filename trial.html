@@ -559,55 +559,129 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     }
 
 /* ===== iPhone純正アプリ風（試し版） ===== */
-:root { --accent:#e8467c; --btn:#e8467c; --accent-soft:#fdeef3; --line:#e5e5ea; --field:#f2f2f7; --ink:#1c1c1e; --muted:#8e8e93; --bg-top:#f2f2f7; --focus:#f4b6cb; }
-body { background:#f2f2f7 !important; color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; -webkit-font-smoothing:antialiased; letter-spacing:0; }
-header { background:rgba(242,242,247,.86) !important; -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px); border-bottom:.5px solid rgba(60,60,67,.29) !important; }
-h1 { color:var(--ink) !important; font-size:17px !important; font-weight:600; }
-h1::before, h2::before { display:none !important; }
-h2 { font-size:22px !important; font-weight:700; letter-spacing:-.01em; }
-.card { border-radius:12px !important; box-shadow:none !important; border:none !important; }
-button { border-radius:10px; font-weight:600; }
-button.secondary { background:transparent !important; border:none !important; color:var(--accent) !important; font-weight:400; }
-input, select, textarea { background:#f2f2f7; border:none !important; border-radius:10px; }
-.seg { background:rgba(118,118,128,.12) !important; border-radius:9px; padding:2px; }
-.seg button { color:var(--ink) !important; font-weight:500 !important; border-radius:7px; }
-.seg button[aria-pressed="true"] { background:#fff !important; color:var(--ink) !important; font-weight:600 !important; box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04) !important; }
-#calFilterBox > summary { border:none; background:#f2f2f7; border-radius:10px; color:var(--ink); font-weight:500; padding:10px 12px; }
+:root.sk { --accent:#e8467c; --btn:#e8467c; --accent-soft:#fdeef3; --line:#e5e5ea; --field:#f2f2f7; --ink:#1c1c1e; --muted:#8e8e93; --bg-top:#f2f2f7; --focus:#f4b6cb; }
+:root.sk body { background:#f2f2f7 !important; color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; -webkit-font-smoothing:antialiased; letter-spacing:0; }
+:root.sk header { background:rgba(242,242,247,.86) !important; -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px); border-bottom:.5px solid rgba(60,60,67,.29) !important; }
+:root.sk h1 { color:var(--ink) !important; font-size:17px !important; font-weight:600; }
+:root.sk h1::before, :root.sk h2::before { display:none !important; }
+:root.sk h2 { font-size:22px !important; font-weight:700; letter-spacing:-.01em; }
+:root.sk .card { border-radius:12px !important; box-shadow:none !important; border:none !important; }
+:root.sk button { border-radius:10px; font-weight:600; }
+:root.sk button.secondary { background:transparent !important; border:none !important; color:var(--accent) !important; font-weight:400; }
+:root.sk input, :root.sk select, :root.sk textarea { background:#f2f2f7; border:none !important; border-radius:10px; }
+:root.sk .seg { background:rgba(118,118,128,.12) !important; border-radius:9px; padding:2px; }
+:root.sk .seg button { color:var(--ink) !important; font-weight:500 !important; border-radius:7px; }
+:root.sk .seg button[aria-pressed="true"] { background:#fff !important; color:var(--ink) !important; font-weight:600 !important; box-shadow:0 3px 8px rgba(0,0,0,.12),0 3px 1px rgba(0,0,0,.04) !important; }
+:root.sk #calFilterBox > summary { border:none; background:#f2f2f7; border-radius:10px; color:var(--ink); font-weight:500; padding:10px 12px; }
 /* タブ：線のアイコン、選んだタブは色だけ変わる */
-.tab-btn::before { content:"" !important; display:inline-block; width:18px; height:18px; background:currentColor; vertical-align:-3px; }
-.tab-btn[data-tab="kakeibo"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273%27%20y%3D%276%27%20width%3D%2718%27%20height%3D%2713%27%20rx%3D%272.5%27/%3E%3Cpath%20d%3D%27M3%2010h18%27/%3E%3Cpath%20d%3D%27M16%2014.5h2%27/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273%27%20y%3D%276%27%20width%3D%2718%27%20height%3D%2713%27%20rx%3D%272.5%27/%3E%3Cpath%20d%3D%27M3%2010h18%27/%3E%3Cpath%20d%3D%27M16%2014.5h2%27/%3E%3C/svg%3E") center/contain no-repeat; }
-.tab-btn[data-tab="calendar"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273.5%27%20y%3D%275%27%20width%3D%2717%27%20height%3D%2715.5%27%20rx%3D%272.5%27/%3E%3Cpath%20d%3D%27M3.5%209.5h17M8%203v4M16%203v4%27/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273.5%27%20y%3D%275%27%20width%3D%2717%27%20height%3D%2715.5%27%20rx%3D%272.5%27/%3E%3Cpath%20d%3D%27M3.5%209.5h17M8%203v4M16%203v4%27/%3E%3C/svg%3E") center/contain no-repeat; }
-.tab-btn[data-tab="search"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2710.5%27%20cy%3D%2710.5%27%20r%3D%276.5%27/%3E%3Cpath%20d%3D%27M15.5%2015.5%2020.5%2020.5%27/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2710.5%27%20cy%3D%2710.5%27%20r%3D%276.5%27/%3E%3Cpath%20d%3D%27M15.5%2015.5%2020.5%2020.5%27/%3E%3C/svg%3E") center/contain no-repeat; }
-.tab-btn[data-tab="news"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%2016V11a6%206%200%200%201%2012%200v5l1.5%202h-15z%27/%3E%3Cpath%20d%3D%27M10%2020.5a2%202%200%200%200%204%200%27/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%2016V11a6%206%200%200%201%2012%200v5l1.5%202h-15z%27/%3E%3Cpath%20d%3D%27M10%2020.5a2%202%200%200%200%204%200%27/%3E%3C/svg%3E") center/contain no-repeat; }
-.tab-btn[data-tab="deadline"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712.5%27%20r%3D%278%27/%3E%3Cpath%20d%3D%27M12%208.5v4l2.8%202%27/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712.5%27%20r%3D%278%27/%3E%3Cpath%20d%3D%27M12%208.5v4l2.8%202%27/%3E%3C/svg%3E") center/contain no-repeat; }
-.tab-btn[data-tab="going"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203.5l2.6%205.3%205.9.9-4.3%204.1%201%205.8L12%2016.9l-5.2%202.7%201-5.8L3.5%209.7l5.9-.9z%27/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203.5l2.6%205.3%205.9.9-4.3%204.1%201%205.8L12%2016.9l-5.2%202.7%201-5.8L3.5%209.7l5.9-.9z%27/%3E%3C/svg%3E") center/contain no-repeat; }
-.tab-btn { color:var(--muted) !important; opacity:1 !important; background:transparent !important; box-shadow:none !important; font-weight:500; }
-.tab-btn.active { color:var(--accent) !important; }
+:root.sk .tab-btn::before { content:"" !important; display:inline-block; width:18px; height:18px; background:currentColor; vertical-align:-3px; }
+:root.sk .tab-btn[data-tab="kakeibo"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273%27%20y%3D%276%27%20width%3D%2718%27%20height%3D%2713%27%20rx%3D%272.5%27/%3E%3Cpath%20d%3D%27M3%2010h18%27/%3E%3Cpath%20d%3D%27M16%2014.5h2%27/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273%27%20y%3D%276%27%20width%3D%2718%27%20height%3D%2713%27%20rx%3D%272.5%27/%3E%3Cpath%20d%3D%27M3%2010h18%27/%3E%3Cpath%20d%3D%27M16%2014.5h2%27/%3E%3C/svg%3E") center/contain no-repeat; }
+:root.sk .tab-btn[data-tab="calendar"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273.5%27%20y%3D%275%27%20width%3D%2717%27%20height%3D%2715.5%27%20rx%3D%272.5%27/%3E%3Cpath%20d%3D%27M3.5%209.5h17M8%203v4M16%203v4%27/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Crect%20x%3D%273.5%27%20y%3D%275%27%20width%3D%2717%27%20height%3D%2715.5%27%20rx%3D%272.5%27/%3E%3Cpath%20d%3D%27M3.5%209.5h17M8%203v4M16%203v4%27/%3E%3C/svg%3E") center/contain no-repeat; }
+:root.sk .tab-btn[data-tab="search"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2710.5%27%20cy%3D%2710.5%27%20r%3D%276.5%27/%3E%3Cpath%20d%3D%27M15.5%2015.5%2020.5%2020.5%27/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2710.5%27%20cy%3D%2710.5%27%20r%3D%276.5%27/%3E%3Cpath%20d%3D%27M15.5%2015.5%2020.5%2020.5%27/%3E%3C/svg%3E") center/contain no-repeat; }
+:root.sk .tab-btn[data-tab="news"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%2016V11a6%206%200%200%201%2012%200v5l1.5%202h-15z%27/%3E%3Cpath%20d%3D%27M10%2020.5a2%202%200%200%200%204%200%27/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M6%2016V11a6%206%200%200%201%2012%200v5l1.5%202h-15z%27/%3E%3Cpath%20d%3D%27M10%2020.5a2%202%200%200%200%204%200%27/%3E%3C/svg%3E") center/contain no-repeat; }
+:root.sk .tab-btn[data-tab="deadline"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712.5%27%20r%3D%278%27/%3E%3Cpath%20d%3D%27M12%208.5v4l2.8%202%27/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Ccircle%20cx%3D%2712%27%20cy%3D%2712.5%27%20r%3D%278%27/%3E%3Cpath%20d%3D%27M12%208.5v4l2.8%202%27/%3E%3C/svg%3E") center/contain no-repeat; }
+:root.sk .tab-btn[data-tab="going"]::before { -webkit-mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203.5l2.6%205.3%205.9.9-4.3%204.1%201%205.8L12%2016.9l-5.2%202.7%201-5.8L3.5%209.7l5.9-.9z%27/%3E%3C/svg%3E") center/contain no-repeat; mask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2024%2024%27%20fill%3D%27none%27%20stroke%3D%27black%27%20stroke-width%3D%271.8%27%20stroke-linecap%3D%27round%27%20stroke-linejoin%3D%27round%27%3E%3Cpath%20d%3D%27M12%203.5l2.6%205.3%205.9.9-4.3%204.1%201%205.8L12%2016.9l-5.2%202.7%201-5.8L3.5%209.7l5.9-.9z%27/%3E%3C/svg%3E") center/contain no-repeat; }
+:root.sk .tab-btn { color:var(--muted) !important; opacity:1 !important; background:transparent !important; box-shadow:none !important; font-weight:500; }
+:root.sk .tab-btn.active { color:var(--accent) !important; }
 @media (max-width:640px) {
-  .tabs { background:rgba(249,249,249,.92) !important; -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px); box-shadow:none !important; border-top:.5px solid rgba(60,60,67,.29); }
-  .tabs .m-ind { display:none; }
-  .tab-btn::before { width:26px; height:26px; margin:0 0 2px !important; }
-  .tab-btn { font-size:10px !important; }
-  .tab-btn[data-tab="going"] { font-size:0 !important; }
-  .tab-btn[data-tab="going"]::after { font-size:10px !important; }
+  :root.sk .tabs { background:rgba(249,249,249,.92) !important; -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px); box-shadow:none !important; border-top:.5px solid rgba(60,60,67,.29); }
+  :root.sk .tabs .m-ind { display:none; }
+  :root.sk .tab-btn::before { width:26px; height:26px; margin:0 0 2px !important; }
+  :root.sk .tab-btn { font-size:10px !important; }
+  :root.sk .tab-btn[data-tab="going"] { font-size:0 !important; }
+  :root.sk .tab-btn[data-tab="going"]::after { font-size:10px !important; }
 }
 /* カレンダー：iPhoneのカレンダーのような月表示 */
-#calendar .cal-header button { font-size:22px; padding:4px 10px; }
-#calendar .cal-nav select { background:transparent !important; font-size:20px; font-weight:700; padding-right:4px; }
-#calendar #todayBtn { font-size:16px; }
-#calendar .cal-grid { gap:0 !important; border:none !important; }
-#calendar .cal-dow { border:none !important; background:transparent !important; color:var(--muted) !important; font-size:11px; font-weight:500; }
-#calendar .cal-day, #calendar .cal-day.empty { border:none !important; border-top:.5px solid #d1d1d6 !important; border-radius:0 !important; background:transparent !important; outline:none !important; }
-#calendar .cal-day { padding:4px 1px 2px; }
-#calendar .day-num { margin:0 auto 3px !important; width:26px; height:26px; line-height:26px !important; text-align:center; border-radius:50%; font-weight:400 !important; font-size:15px !important; color:var(--ink); padding:0 !important; }
-#calendar .cal-day.sun .day-num, #calendar .cal-day.sat .day-num { color:var(--muted); }
-#calendar .cal-grid .cal-day.holiday .day-num { color:#e0525f; }
-#calendar .cal-grid .cal-day.today .day-num { color:var(--accent) !important; background:transparent; font-weight:600 !important; }
-#calendar .cal-grid .cal-day.selected .day-num { background:var(--ink) !important; color:#fff !important; font-weight:600 !important; }
-#calendar .cal-grid .cal-day.today.selected .day-num { background:var(--accent) !important; }
-#calendar .cal-day:not(.empty):active { background:transparent !important; transform:none !important; }
-#calendar .cal-day:not(.empty):active .day-num { background:#e5e5ea; }
-#calendar .cal-grid .cal-ev { border-radius:4px !important; font-weight:500; }
+:root.sk #calendar .cal-header button { font-size:22px; padding:4px 10px; }
+:root.sk #calendar .cal-nav select { background:transparent !important; font-size:20px; font-weight:700; padding-right:4px; }
+:root.sk #calendar #todayBtn { font-size:16px; }
+:root.sk #calendar .cal-grid { gap:0 !important; border:none !important; }
+:root.sk #calendar .cal-dow { border:none !important; background:transparent !important; color:var(--muted) !important; font-size:11px; font-weight:500; }
+:root.sk #calendar .cal-day, :root.sk #calendar .cal-day.empty { border:none !important; border-top:.5px solid #d1d1d6 !important; border-radius:0 !important; background:transparent !important; outline:none !important; }
+:root.sk #calendar .cal-day { padding:4px 1px 2px; }
+:root.sk #calendar .day-num { margin:0 auto 3px !important; width:26px; height:26px; line-height:26px !important; text-align:center; border-radius:50%; font-weight:400 !important; font-size:15px !important; color:var(--ink); padding:0 !important; }
+:root.sk #calendar .cal-day.sun .day-num, :root.sk #calendar .cal-day.sat .day-num { color:var(--muted); }
+:root.sk #calendar .cal-grid .cal-day.holiday .day-num { color:#e0525f; }
+:root.sk #calendar .cal-grid .cal-day.today .day-num { color:var(--accent) !important; background:transparent; font-weight:600 !important; }
+:root.sk #calendar .cal-grid .cal-day.selected .day-num { background:var(--ink) !important; color:#fff !important; font-weight:600 !important; }
+:root.sk #calendar .cal-grid .cal-day.today.selected .day-num { background:var(--accent) !important; }
+:root.sk #calendar .cal-day:not(.empty):active { background:transparent !important; transform:none !important; }
+:root.sk #calendar .cal-day:not(.empty):active .day-num { background:#e5e5ea; }
+:root.sk #calendar .cal-grid .cal-ev { border-radius:4px !important; font-weight:500; }
+
+/* ---- ダーク（iPhoneのダークモード） ---- */
+:root[data-skin=dark] { --accent:#ff5c93; --btn:#ff5c93; --line:#38383a; --field:#2c2c2e; --ink:#f2f2f7; --muted:#8e8e93; --card:#1c1c1e; color-scheme:dark; }
+:root[data-skin=dark] body { background:#000 !important; color:#f2f2f7; }
+:root[data-skin=dark] header { background:rgba(22,22,24,.86) !important; border-bottom-color:#38383a !important; }
+:root[data-skin=dark] .card { background:#1c1c1e !important; color:#f2f2f7; }
+:root[data-skin=dark] input, :root[data-skin=dark] select, :root[data-skin=dark] textarea, :root[data-skin=dark] #calFilterBox > summary { background:#2c2c2e !important; color:#f2f2f7 !important; }
+:root[data-skin=dark] .seg { background:rgba(118,118,128,.24) !important; }
+:root[data-skin=dark] .seg button[aria-pressed="true"] { background:#636366 !important; color:#fff !important; }
+:root[data-skin=dark] .tabs { background:rgba(22,22,24,.92) !important; border-top-color:#38383a !important; }
+:root[data-skin=dark] #calendar .cal-day, :root[data-skin=dark] #calendar .cal-day.empty { border-top-color:#38383a !important; }
+:root[data-skin=dark] #calendar .cal-grid .cal-day.selected .day-num { background:#f2f2f7 !important; color:#000 !important; }
+:root[data-skin=dark] #calendar .cal-day:not(.empty):active .day-num { background:#3a3a3c; }
+:root[data-skin=dark] h1, :root[data-skin=dark] h2, :root[data-skin=dark] label { color:#f2f2f7 !important; }
+:root[data-skin=dark] .hint { color:#8e8e93; }
+
+/* ---- 手帳（紙の手帳のような生成り色と朱色） ---- */
+:root[data-skin=techo] { --accent:#b8492f; --btn:#b8492f; --line:#e4dac8; --field:#f4eee2; --ink:#3a3127; --muted:#9a8f80; }
+:root[data-skin=techo] body { background:#efe8da !important; font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif; }
+:root[data-skin=techo] header { background:rgba(239,232,218,.9) !important; border-bottom:1px solid #d9ccb5 !important; }
+:root[data-skin=techo] .card { background:#fffdf7 !important; border-radius:4px !important; box-shadow:0 1px 0 #e0d5c1 !important; }
+:root[data-skin=techo] input, :root[data-skin=techo] select, :root[data-skin=techo] textarea, :root[data-skin=techo] #calFilterBox > summary { background:transparent !important; border-bottom:1px solid #d9ccb5 !important; border-radius:0 !important; }
+:root[data-skin=techo] button { border-radius:4px; }
+:root[data-skin=techo] .seg { background:transparent !important; border:1px solid #d9ccb5; border-radius:4px; }
+:root[data-skin=techo] .seg button[aria-pressed="true"] { background:#3a3127 !important; color:#fffdf7 !important; box-shadow:none !important; border-radius:2px; }
+:root[data-skin=techo] .tabs { background:rgba(255,253,247,.95) !important; border-top:1px solid #d9ccb5 !important; }
+:root[data-skin=techo] #calendar .cal-day, :root[data-skin=techo] #calendar .cal-day.empty { border-top:1px solid #e4dac8 !important; border-right:1px dashed #eee5d6 !important; }
+:root[data-skin=techo] #calendar .cal-day.sun .day-num, :root[data-skin=techo] #calendar .cal-grid .cal-day.holiday .day-num { color:#b8492f; }
+:root[data-skin=techo] #calendar .cal-day.sat .day-num { color:#3f6a8a; }
+:root[data-skin=techo] #calendar .cal-dow.sun { color:#b8492f !important; } :root[data-skin=techo] #calendar .cal-dow.sat { color:#3f6a8a !important; }
+:root[data-skin=techo] #calendar .cal-grid .cal-day.today .day-num { border:1.5px solid #b8492f; }
+:root[data-skin=techo] #calendar .cal-grid .cal-day.selected .day-num { background:#3a3127 !important; border:none; }
+:root[data-skin=techo] #calendar .cal-grid .cal-ev { border-radius:0 !important; }
+
+/* ---- ポップ（グッズやチケットのような太い線と推しピンク） ---- */
+:root[data-skin=pop] { --accent:#ff3d86; --btn:#ff3d86; --line:#111; --field:#fff; --ink:#111; --muted:#555; }
+:root[data-skin=pop] body { background:#fff4f8 !important; font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif; }
+:root[data-skin=pop] header { background:#fff !important; border-bottom:2px solid #111 !important; }
+:root[data-skin=pop] h1 { font-weight:800 !important; }
+:root[data-skin=pop] .card { border:2px solid #111 !important; border-radius:16px !important; box-shadow:4px 4px 0 #111 !important; }
+:root[data-skin=pop] input, :root[data-skin=pop] select, :root[data-skin=pop] textarea, :root[data-skin=pop] #calFilterBox > summary { background:#fff !important; border:2px solid #111 !important; border-radius:12px; }
+:root[data-skin=pop] button:not(.secondary):not(.tab-btn) { border:2px solid #111 !important; box-shadow:2px 2px 0 #111; }
+:root[data-skin=pop] .seg { background:#fff !important; border:2px solid #111; border-radius:12px; }
+:root[data-skin=pop] .seg button[aria-pressed="true"] { background:#ffd23f !important; box-shadow:none !important; border-radius:8px; }
+:root[data-skin=pop] .tabs { background:#fff !important; border-top:2px solid #111 !important; }
+:root[data-skin=pop] .tab-btn { color:#111 !important; font-weight:700; }
+:root[data-skin=pop] .tab-btn.active { color:#ff3d86 !important; }
+:root[data-skin=pop] #calendar .cal-day, :root[data-skin=pop] #calendar .cal-day.empty { border-top:1.5px solid #111 !important; }
+:root[data-skin=pop] #calendar .day-num { font-weight:700 !important; }
+:root[data-skin=pop] #calendar .cal-day.sun .day-num { color:#ff3d86; } :root[data-skin=pop] #calendar .cal-day.sat .day-num { color:#2f7cf6; }
+:root[data-skin=pop] #calendar .cal-grid .cal-day.today .day-num { background:#ffd23f !important; color:#111 !important; border:2px solid #111; }
+:root[data-skin=pop] #calendar .cal-grid .cal-day.selected .day-num { background:#ff3d86 !important; color:#fff !important; border:2px solid #111; }
+:root[data-skin=pop] #calendar .cal-grid .cal-ev { border:1.5px solid #111 !important; border-radius:6px !important; font-weight:700; }
+
+/* ---- モノクロ（白黒に推しピンクを一か所だけ） ---- */
+:root[data-skin=mono] { --accent:#111; --btn:#111; --line:#e6e6e6; --field:#f4f4f4; --ink:#111; --muted:#999; }
+:root[data-skin=mono] body { background:#fff !important; }
+:root[data-skin=mono] header { background:rgba(255,255,255,.9) !important; border-bottom:1px solid #eee !important; }
+:root[data-skin=mono] .card { padding-left:4px !important; padding-right:4px !important; }
+:root[data-skin=mono] button { border-radius:6px; }
+:root[data-skin=mono] .seg button[aria-pressed="true"] { background:#111 !important; color:#fff !important; box-shadow:none !important; }
+:root[data-skin=mono] .tabs { background:rgba(255,255,255,.94) !important; border-top:1px solid #eee !important; }
+:root[data-skin=mono] .tab-btn.active { color:#111 !important; }
+:root[data-skin=mono] #calendar .cal-grid .cal-day.today .day-num { color:#fff !important; background:#ff3d86 !important; }
+:root[data-skin=mono] #calendar .cal-grid .cal-day.selected .day-num { background:#111 !important; }
+:root[data-skin=mono] #calendar .cal-grid .cal-day.today.selected .day-num { background:#ff3d86 !important; }
+:root[data-skin=mono] #calendar .day-num { font-weight:500 !important; }
+:root[data-skin=mono] .new-dot { background:#ff3d86 !important; }
+
+/* ---- 見た目の切り替えバー（試し版だけ） ---- */
+#skinBar { display:flex; gap:6px; overflow-x:auto; padding:8px 12px; background:#1c1c1e; position:relative; z-index:60; scrollbar-width:none; }
+#skinBar span { color:#aaa; font:12px -apple-system,sans-serif; align-self:center; flex:none; }
+#skinBar button { flex:none; font:600 13px -apple-system,"Hiragino Sans",sans-serif !important; padding:7px 12px !important; border-radius:999px !important; border:none !important; background:#3a3a3c !important; color:#fff !important; box-shadow:none !important; min-height:0; }
+#skinBar button[aria-pressed="true"] { background:#fff !important; color:#111 !important; }
   </style>
 </head>
 <body>
@@ -5797,6 +5871,21 @@ input, select, textarea { background:#f2f2f7; border:none !important; border-rad
         } else if (ov.hidden) { shown = false; ov.classList.remove("m-open"); }
       }).observe(ov, { attributes: true, attributeFilter: ["hidden"] });
     });
+  })();
+  </script>
+
+  <script>
+  (() => {
+    const skins=[["now","今の見た目"],["ios","iPhone"],["dark","ダーク"],["techo","手帳"],["pop","ポップ"],["mono","モノクロ"]];
+    const bar=document.createElement("div"); bar.id="skinBar";
+    bar.innerHTML='<span>見た目：</span>'+skins.map(([k,n])=>`<button type="button" data-skin="${k}">${n}</button>`).join("");
+    document.body.prepend(bar);
+    const set=(k)=>{ const r=document.documentElement; r.dataset.skin=k; r.classList.toggle("sk",k!=="now");
+      bar.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.skin===k)));
+      try{localStorage.oshi_trialSkin=k}catch(e){} window.dispatchEvent(new Event("resize")); };
+    bar.addEventListener("click",(e)=>{ const b=e.target.closest("button[data-skin]"); if(b) set(b.dataset.skin); });
+    let k="ios"; try{ k=new URLSearchParams(location.search).get("skin")||localStorage.oshi_trialSkin||"ios"; }catch(e){}
+    set(skins.some(s=>s[0]===k)?k:"ios");
   })();
   </script>
 </body>
