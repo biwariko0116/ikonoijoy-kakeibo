@@ -672,7 +672,7 @@ def fetch_article(url: str) -> dict:
     記事ページから「タイトル」「掲載日」「分類ラベル」「本文」だけを取り出す。
     メニュー・共有ボタン・バナー・関連ニュースなどは含めない。
     """
-    result = {"title": "", "postedDate": "", "label": "", "body": "", "links": []}
+    result = {"title": "", "postedDate": "", "label": "", "body": "", "links": [], "images": []}
     try:
         soup = get_soup(url)
     except Exception as e:
@@ -697,6 +697,7 @@ def fetch_article(url: str) -> dict:
     if not main_node:
         return result
 
+    result["images"] = article_images(main_node, url)
     lines = block_lines(main_node)
 
     # タイトル：
@@ -757,6 +758,30 @@ def fetch_article(url: str) -> dict:
     result["title"] = title
     result["body"] = "\n".join(body_lines)[:ARTICLE_MAX_CHARS]
     return result
+
+
+IMG_SKIP_RE = re.compile(r"logo|icon|banner|bnr|btn|button|sns|share|arrow|spacer|blank|loading|\.svg|\.gif", re.I)
+
+
+def article_images(node, page_url: str) -> list:
+    """記事の本文エリアにある画像のURL（ロゴ・ボタン・小さい画像は除く。最大10枚）"""
+    out = []
+    for img in node.find_all("img"):
+        src = img.get("data-src") or img.get("data-original") or img.get("src") or ""
+        if not src or src.startswith("data:"):
+            continue
+        full = urljoin(page_url, src)
+        if IMG_SKIP_RE.search(full):
+            continue
+        try:
+            w = int(str(img.get("width") or "0").replace("px", ""))
+        except ValueError:
+            w = 0
+        if 0 < w < 150:
+            continue
+        if full not in out:
+            out.append(full)
+    return out[:10]
 
 
 def remove_struck_text(soup):
@@ -979,6 +1004,7 @@ def make_item(group: str, url: str, art: dict) -> dict:
         "postedDate": art["postedDate"],
         "label": art["label"],
         "bodyText": art["body"],
+        "images": art.get("images") or [],
     }
 
 
@@ -1085,8 +1111,8 @@ def choose_gemini_model(key: str) -> str:
     return best
 
 
-def gemini_generate_json(prompt: str) -> dict:
-    """Gemini API に頼んで、JSON の答えを受け取る"""
+def gemini_generate_json(prompt: str, images=None) -> dict:
+    """Gemini API に頼んで、JSON の答えを受け取る。images は [(mime, base64), ...]（画像も読ませるとき）"""
     global _gemini_model, _gemini_quota_exhausted, _last_gemini_call
     key = load_gemini_key()
     if _gemini_model is None:
@@ -1094,7 +1120,7 @@ def gemini_generate_json(prompt: str) -> dict:
         print(f"    （読み取りに使うAI：Gemini {_gemini_model}）")
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{_gemini_model}:generateContent"
     body = {
-        "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+        "contents": [{"role": "user", "parts": [{"text": prompt}] + [{"inline_data": {"mime_type": m, "data": d}} for m, d in (images or [])]}],
         "generationConfig": {"responseMimeType": "application/json", "temperature": 0},
     }
     for attempt in range(4):
@@ -1940,6 +1966,237 @@ def video_prices(item: dict):
     if not result:
         return None
     return {"kind": "video", "group": item["group"], "name": name, "date": "", "types": result}
+
+
+# ===== グッズの一覧（家計簿でグッズ名を入れると、公式の値段が候補に出る） =====
+# グッズ販売のお知らせを、文章と画像から Gemini に2回読ませる。2回の答えが食い違った商品は「要確認」にする。
+# Claude が毎日見直した結果は goods_fixes.txt（collector ブランチ）に書かれ、次の実行で反映する。
+GOODS_TITLE_RE = re.compile(r"グッズ|物販|GOODS|MERCH", re.I)
+GOODS_SKIP_RE = re.compile(r"サイン入り|プレゼント|当選|抽選会|キャンペーン|中止|延期|お詫び|訂正", re.I)
+GOODS_STATE_PATH = os.path.join(BASE_DIR, "goods_state.json")
+GOODS_FIXES_PATH = os.path.join(BASE_DIR, "goods_fixes.txt")
+GOODS_REVIEW_DIR = os.path.join(BASE_DIR, "goods_review")
+GOODS_MAX_IMAGES = 6
+GOODS_IMAGE_MAX_BYTES = 4_000_000
+
+
+def is_goods_article(item: dict) -> bool:
+    title = item.get("rawText", "")
+    return bool(GOODS_TITLE_RE.search(title)) and not GOODS_SKIP_RE.search(title) and not VIDEO_TITLE_RE.search(title)
+
+
+def make_goods_id(url: str) -> str:
+    return "goods_" + hashlib.sha256(url.encode("utf-8")).hexdigest()[:20]
+
+
+def goods_hash(item: dict) -> str:
+    return hashlib.sha256((item.get("bodyText", "") + "|" + "|".join(item.get("images") or [])).encode("utf-8")).hexdigest()[:16]
+
+
+def load_json(path: str, default):
+    try:
+        with open(path, encoding="utf-8") as fp:
+            return json.load(fp)
+    except (OSError, ValueError):
+        return default
+
+
+def save_json(path: str, data):
+    with open(path, "w", encoding="utf-8") as fp:
+        json.dump(data, fp, ensure_ascii=False, indent=1)
+
+
+def download_images(urls: list) -> list:
+    """画像を取ってきて [(url, mime, bytes)] にする（取れなかった画像は飛ばす）"""
+    out = []
+    for u in urls[:GOODS_MAX_IMAGES]:
+        try:
+            r = requests.get(u, headers=HEADERS, timeout=30)
+            mime = (r.headers.get("Content-Type") or "").split(";")[0].strip()
+            if r.status_code == 200 and mime.startswith("image/") and 0 < len(r.content) <= GOODS_IMAGE_MAX_BYTES:
+                out.append((u, mime, r.content))
+        except Exception as e:
+            print(f"    画像を取れませんでした: {u} ({e})")
+        time.sleep(REQUEST_INTERVAL)
+    return out
+
+
+GOODS_PROMPT_A = """以下は、アイドルグループ「{group}」の公式サイトのお知らせ「{title}」です。
+文章と、付いている画像（グッズの一覧表など）から、販売されるグッズを全部書き出してください。
+
+ルール：
+- 値段は税込の金額（数字だけ）。税込と税抜が両方あれば税込。読めないときは 0
+- メンバー別・色違いで値段が同じものは1つにまとめる（例：「ソロアクリルスタンド（全12種）」）
+- CD・Blu-ray・チケット・送料・手数料・特典（おまけ）は入れない
+- 文章にも画像にもない商品は作らない
+- from は、値段を文章から読んだら "text"、画像から読んだら "image"
+
+答えはJSONだけ：{{"items": [{{"name": "商品名", "price": 0, "from": "text"}}]}}
+
+【文章】
+{body}"""
+
+GOODS_PROMPT_B = """あなたはグッズ売り場の店員です。次のお知らせ（{group}「{title}」）の文章と画像を見て、値札の一覧を作ってください。
+1行に1商品。値段は消費税込みの円（数字だけ、わからなければ 0）。同じ値段のメンバー別・柄違いはまとめて1行。
+グッズ以外（CD、映像、チケット、送料、購入特典）は書かないでください。
+
+答えはJSONだけ：{{"list": [{{"商品": "名前", "税込": 0}}]}}
+
+【お知らせの文章】
+{body}"""
+
+
+def goods_name_key(name: str) -> str:
+    t = unicodedata.normalize("NFKC", name or "").lower()
+    t = re.sub(r"[(（][^)）]*[)）]|全\d+種|\d+種|[\s・\-ー〜~「」『』【】]", "", t)
+    return t
+
+
+def read_goods(item: dict, imgs: list) -> list:
+    """Gemini に2回読ませて、商品の一覧を返す。[{name, price, from, check}]"""
+    body = (item.get("bodyText") or "")[:6000]
+    images = [(m, __import__("base64").b64encode(b).decode("ascii")) for _, m, b in imgs]
+    a = gemini_generate_json(GOODS_PROMPT_A.format(group=item["group"], title=item["rawText"], body=body), images)
+    b = gemini_generate_json(GOODS_PROMPT_B.format(group=item["group"], title=item["rawText"], body=body), images)
+    la = [{"name": str(x.get("name") or "").strip(), "price": _to_int(x.get("price")), "from": x.get("from") or ""}
+          for x in (a.get("items") or []) if isinstance(x, dict) and str(x.get("name") or "").strip()]
+    lb = [{"name": str(x.get("商品") or "").strip(), "price": _to_int(x.get("税込"))}
+          for x in (b.get("list") or []) if isinstance(x, dict) and str(x.get("商品") or "").strip()]
+    text = unicodedata.normalize("NFKC", body)
+    used, result = set(), []
+    for x in la:
+        best, best_sim = None, 0.0
+        for j, y in enumerate(lb):
+            if j in used:
+                continue
+            sim = 1.0 if goods_name_key(x["name"]) == goods_name_key(y["name"]) else _bigram_sim(goods_name_key(x["name"]), goods_name_key(y["name"]))
+            if sim > best_sim:
+                best, best_sim = j, sim
+        price = x["price"]
+        check = True
+        if best is not None and best_sim >= 0.5:
+            used.add(best)
+            other = lb[best]["price"]
+            if price and other == price:
+                check = False
+            elif not price and other:
+                price = other
+        # 文章にその値段が書いてあれば、確かめられたことにする
+        if price and re.search(rf"{price:,}円|{price}円|[¥￥]\s*{price:,}|[¥￥]\s*{price}\b", text) and goods_name_key(x["name"])[:4] in goods_name_key(text):
+            check = False
+        if not price:
+            check = True
+        result.append({"name": x["name"][:40], "price": price, "from": x["from"], "check": "1" if check else ""})
+    for j, y in enumerate(lb):
+        if j not in used:
+            result.append({"name": y["name"][:40], "price": y["price"], "from": "", "check": "1"})
+    return result[:80]
+
+
+def _to_int(v) -> int:
+    try:
+        return int(re.sub(r"[^\d]", "", str(v)) or 0)
+    except ValueError:
+        return 0
+
+
+def goods_fixes() -> dict:
+    """Claude が見直した結果（goods_fixes.txt。中身はJSON）"""
+    return load_json(GOODS_FIXES_PATH, {})
+
+
+def handle_goods(creds, base_url: str, item: dict, news_ids: set, force: bool = False):
+    """グッズ販売のお知らせなら、商品と値段を読んで保存する"""
+    if not is_goods_article(item):
+        return
+    url = item["sourceUrl"]
+    gid = make_goods_id(url)
+    news_ids.add(gid)  # 片付けで消されないように
+    state = load_json(GOODS_STATE_PATH, {})
+    h = goods_hash(item)
+    st = state.get(url)
+    if st and st.get("hash") == h and not force:
+        return  # 前に読んだときから変わっていない
+    if _gemini_quota_exhausted or not load_gemini_key():
+        return
+    imgs = download_images(item.get("images") or [])
+    try:
+        items = read_goods(item, imgs)
+    except QuotaExhausted:
+        return
+    except Exception as e:
+        print(f"  グッズの読み取りに失敗しました（次の実行でやり直します）: {e}")
+        return
+    if not items:
+        print(f"  [グッズ] 商品を読み取れませんでした：{item['rawText']}")
+    state[url] = {"hash": h, "id": gid, "group": item["group"], "title": item["rawText"], "postedDate": item.get("postedDate", ""),
+                  "images": item.get("images") or [], "items": items, "body": (item.get("bodyText") or "")[:6000],
+                  "at": datetime.now().isoformat(timespec="seconds")}
+    save_json(GOODS_STATE_PATH, state)
+    save_goods_doc(creds, base_url, url, state[url])
+    n_check = sum(1 for x in items if x.get("check"))
+    print(f"  [グッズ] {item['rawText']}：{len(items)}品（要確認 {n_check}）")
+
+
+def save_goods_doc(creds, base_url: str, url: str, st: dict):
+    fix = goods_fixes().get(url)
+    items = st.get("items") or []
+    reviewed = ""
+    if fix and fix.get("hash") == st.get("hash") and isinstance(fix.get("items"), list):
+        items = [{"name": str(x.get("name", ""))[:40], "price": _to_int(x.get("price")), "from": x.get("from", ""), "check": ""}
+                 for x in fix["items"] if x.get("name")]
+        reviewed = fix.get("reviewedAt", "")
+    doc = {"kind": "goods", "group": st["group"], "name": st["title"], "date": "", "postedDate": st.get("postedDate", ""),
+           "sourceUrl": url, "items": items, "reviewedAt": reviewed}
+    patch_official_fields(creds, base_url, st["id"], doc)
+    st["applied"] = f"{st.get('hash')}|{reviewed}"
+
+
+def apply_goods_fixes(creds, base_url: str):
+    """Claude の見直し結果が新しく届いていれば反映する（AIは使わない）"""
+    state = load_json(GOODS_STATE_PATH, {})
+    fixes = goods_fixes()
+    changed = False
+    for url, st in state.items():
+        fix = fixes.get(url)
+        if not fix or fix.get("hash") != st.get("hash"):
+            continue
+        if st.get("applied") == f"{st.get('hash')}|{fix.get('reviewedAt', '')}":
+            continue
+        save_goods_doc(creds, base_url, url, st)
+        changed = True
+        print(f"  [グッズ] 見直し結果を反映しました：{st.get('title')}")
+    if changed:
+        save_json(GOODS_STATE_PATH, state)
+
+
+def export_goods_review():
+    """
+    まだ見直していないグッズの一覧と画像を goods_review/ に書き出す（GitHub に一時的に置いて、Claude が毎日見直す）。
+    画像は公式のものなので、リポジトリには入れず、数日で消える置き場（Actions の成果物）に置く。
+    """
+    state = load_json(GOODS_STATE_PATH, {})
+    fixes = goods_fixes()
+    todo = [(u, st) for u, st in state.items()
+            if not (fixes.get(u) and fixes[u].get("hash") == st.get("hash"))
+            and (st.get("postedDate") or "9999") >= (datetime.now() - timedelta(days=120)).strftime("%Y-%m-%d")]
+    if not todo:
+        print("見直しが必要なグッズはありません。")
+        return
+    os.makedirs(GOODS_REVIEW_DIR, exist_ok=True)
+    index = []
+    for u, st in todo[:15]:
+        files = []
+        for k, (iu, mime, data) in enumerate(download_images(st.get("images") or [])):
+            ext = {"image/png": "png", "image/webp": "webp", "image/gif": "gif"}.get(mime, "jpg")
+            name = f"{st['id']}_{k + 1}.{ext}"
+            with open(os.path.join(GOODS_REVIEW_DIR, name), "wb") as fp:
+                fp.write(data)
+            files.append(name)
+        index.append({"url": u, "hash": st.get("hash"), "group": st.get("group"), "title": st.get("title"),
+                      "postedDate": st.get("postedDate"), "items": st.get("items"), "body": st.get("body", ""), "imageFiles": files})
+    save_json(os.path.join(GOODS_REVIEW_DIR, "index.json"), index)
+    print(f"見直し用にグッズのお知らせ {len(index)} 件を書き出しました。")
 
 
 # ===== ライブのチケット代 =====
@@ -3154,6 +3411,27 @@ def main():
     if "--reports" in sys.argv:
         return
 
+    # python fetch_events.py --goods-backfill
+    # → これまでのグッズ販売のお知らせ（各グループの新しい方から60記事の中）を読んで、グッズの一覧に入れる
+    if "--goods-backfill" in sys.argv:
+        ids = set()
+        for src in SOURCES:
+            urls = collect_article_urls(src, max_articles=get_number_option("--goods-backfill", 60), max_pages=8)
+            print(f"[{src['group']}] {len(urls)} 記事の題名を確かめます")
+            for u in urls:
+                art = fetch_article(u)
+                time.sleep(REQUEST_INTERVAL)
+                item = make_item(src["group"], u, art)
+                if art["body"] and is_goods_article(item):
+                    print(f"  グッズのお知らせ：{art['title']}")
+                    try:
+                        handle_goods(creds, base_url, item, ids)
+                    except Exception as e:
+                        print(f"  読み取りに失敗しました: {e}")
+        apply_goods_fixes(creds, base_url)
+        export_goods_review()
+        return
+
     # python fetch_events.py --live-prices
     # → 2025年8月からの公演で、チケット代がまだないものを探して付けるだけ（ニュースは読まない）
     if "--live-prices" in sys.argv:
@@ -3245,6 +3523,11 @@ def main():
                 news_ids.add(vid_id)
                 patch_official_fields(creds, base_url, vid_id, video)
                 print(f"  [Blu-ray・DVDの値段] {video['name']}：" + "、".join(f"{t['name']} {t['price']}円" for t in video["types"]))
+            # グッズ販売のお知らせなら、商品と値段を読む（家計簿でグッズ名を入れると候補に出る）
+            try:
+                handle_goods(creds, base_url, item, news_ids, force=bool(only_url))
+            except Exception as e:
+                print(f"  グッズの確認に失敗しました（次の実行でやり直します）: {e}")
             # 前回と同じ内容の記事なら、AIを使わずに前回の結果を使う
             h = article_hash(item)
             cached = cache.get(item["sourceUrl"])
@@ -3313,6 +3596,13 @@ def main():
             remove_live_typos(creds, base_url)
         except Exception as e:
             print(f"公演の書き間違いの確認に失敗しました（次の実行でやり直します）: {e}")
+
+    try:
+        apply_goods_fixes(creds, base_url)
+        if review or "--goods-export" in sys.argv:
+            export_goods_review()
+    except Exception as e:
+        print(f"グッズの見直しの準備に失敗しました（次の実行でやり直します）: {e}")
 
     print(f"完了：予定 {total_saved} 件・お知らせ {total_news} 件を Firestore に反映しました。"
           f"（AIで読んだ記事 {ai_used} 件・前回の結果を使った記事 {cache_used} 件）")
