@@ -1494,7 +1494,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     // ===== 新しい版のお知らせ =====
     // スマホは前に読んだページを使い回すことがあるので、小さな version.txt だけを毎回取りにいき、
     // この画面の版と違えば「新しい版があります」を出す（version.txt は公開のたびに書きかえる）
-    const APP_VERSION = "20261216-083723";
+    const APP_VERSION = "20261221-061921";
     let lastUpdCheck = 0;
     async function checkUpdate() {
       if (Date.now() - lastUpdCheck < 10 * 60 * 1000) return;
@@ -2674,6 +2674,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       { id: "catv_l17", group: "＝LOVE", name: "＝LOVE「You all are “My ideal”～日本武道館～」", date: "2021-06-30", types: [{ name: "Blu-ray盤 Type A", price: 17160 }, { name: "Blu-ray盤 Type B", price: 8580 }, { name: "DVD盤", price: 7480 }] },
       { id: "catv_l18", group: "＝LOVE", name: "＝LOVE 1stコンサート「初めまして、＝LOVEです。」", date: "2020-09-02", types: [{ name: "Blu-ray盤", price: 8580 }, { name: "DVD盤", price: 7480 }] },
       { id: "catv_l19", group: "＝LOVE", name: "＝LOVE デビュー2周年記念コンサート", date: "2020-09-02", types: [{ name: "Blu-ray盤", price: 8580 }, { name: "DVD盤", price: 7480 }] },
+      // 4周年コンサート：品番 VVXL-323～324・VVXL-325・VVBL-237（forTUNE music のサイン会ページ）。値段は公式でまだ確かめられず、3周年と同じと見当をつけたもの（guess）。
+      { id: "catv_j25", group: "≒JOY", name: "≒JOY 4周年コンサート「≒JOY 4th ANNIVERSARY PREMIUM CONCERT」", date: "2027-02-17", guess: true, types: [{ name: "初回生産限定盤（Blu-ray2枚組）", price: 10780 }, { name: "初回仕様限定盤（Blu-ray）", price: 7700 }, { name: "初回仕様限定盤（DVD）", price: 6600 }] },
       { id: "catv_j20", group: "≒JOY", name: "≒JOY 全国ツアー2025「Our moon is getting full」", date: "2026-09-30", types: [{ name: "初回生産限定盤（Blu-ray）", price: 10780 }, { name: "Blu-ray盤", price: 7700 }, { name: "DVD盤", price: 6600 }] },
       { id: "catv_j21", group: "≒JOY", name: "≒JOY 3rd ANNIVERSARY PREMIUM CONCERT", date: "2026-03-11", types: [{ name: "初回生産限定盤（Blu-ray）", price: 10780 }, { name: "Blu-ray盤", price: 7700 }, { name: "DVD盤", price: 6600 }] },
       { id: "catv_j22", group: "≒JOY", name: "≒JOY ホールツアー2024「今日から君は恋人」", date: "2025-09-10", types: [{ name: "初回生産限定盤（Blu-ray）", price: 10780 }, { name: "Blu-ray盤", price: 7700 }, { name: "DVD盤", price: 6600 }] },
