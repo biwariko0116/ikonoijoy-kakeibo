@@ -1972,11 +1972,11 @@ def video_prices(item: dict):
 # グッズ販売のお知らせを、文章と画像から Gemini に2回読ませる。2回の答えが食い違った商品は「要確認」にする。
 # Claude が毎日見直した結果は goods_fixes.txt（collector ブランチ）に書かれ、次の実行で反映する。
 GOODS_TITLE_RE = re.compile(r"グッズ|物販|GOODS|MERCH", re.I)
-GOODS_SKIP_RE = re.compile(r"サイン入り|プレゼント|当選|抽選会|キャンペーン|中止|延期|お詫び|訂正", re.I)
+GOODS_SKIP_RE = re.compile(r"プレミアム(?:チケット)?グッズ|サイン入り|プレゼント|当選|抽選会|キャンペーン|中止|延期|お詫び|訂正", re.I)
 GOODS_STATE_PATH = os.path.join(BASE_DIR, "goods_state.json")
 GOODS_FIXES_PATH = os.path.join(BASE_DIR, "goods_fixes.txt")
-GOODS_REVIEW_DIR = os.path.join(BASE_DIR, "goods_review")
-GOODS_MAX_IMAGES = 6
+GOODS_REVIEW_PATH = os.path.join(BASE_DIR, "goods_review.txt")  # 見直し待ちの一覧（中身はJSON。画像はURLだけ）
+GOODS_MAX_IMAGES = 10
 GOODS_IMAGE_MAX_BYTES = 4_000_000
 
 
@@ -2115,7 +2115,7 @@ def handle_goods(creds, base_url: str, item: dict, news_ids: set, force: bool = 
     state = load_json(GOODS_STATE_PATH, {})
     h = goods_hash(item)
     st = state.get(url)
-    if st and st.get("hash") == h and not force:
+    if st and st.get("hash") == h and not force and "--goods-force" not in sys.argv:
         return  # 前に読んだときから変わっていない
     if _gemini_quota_exhausted or not load_gemini_key():
         return
@@ -2155,6 +2155,12 @@ def save_goods_doc(creds, base_url: str, url: str, st: dict):
 def apply_goods_fixes(creds, base_url: str):
     """Claude の見直し結果が新しく届いていれば反映する（AIは使わない）"""
     state = load_json(GOODS_STATE_PATH, {})
+    for url in [u for u, st in state.items() if not is_goods_article({"rawText": st.get("title", "")})]:
+        prefix = base_url.split("/v1/", 1)[-1]
+        delete_doc(creds, f"{prefix}/officialEvents/{state[url]['id']}")  # 今は対象外にしたお知らせ（プレミアムチケットグッズなど）
+        print(f"  [グッズ] 対象外のお知らせを外しました：{state[url].get('title')}")
+        del state[url]
+        save_json(GOODS_STATE_PATH, state)
     fixes = goods_fixes()
     changed = False
     for url, st in state.items():
@@ -2172,8 +2178,8 @@ def apply_goods_fixes(creds, base_url: str):
 
 def export_goods_review():
     """
-    まだ見直していないグッズの一覧と画像を goods_review/ に書き出す（GitHub に一時的に置いて、Claude が毎日見直す）。
-    画像は公式のものなので、リポジトリには入れず、数日で消える置き場（Actions の成果物）に置く。
+    まだ見直していないグッズの一覧を goods_review.txt に書き出す（collector ブランチに置き、Claude が毎日見直す）。
+    公式の画像そのものはリポジトリに入れず、URLだけを書く。
     """
     state = load_json(GOODS_STATE_PATH, {})
     fixes = goods_fixes()
@@ -2182,20 +2188,15 @@ def export_goods_review():
             and (st.get("postedDate") or "9999") >= (datetime.now() - timedelta(days=120)).strftime("%Y-%m-%d")]
     if not todo:
         print("見直しが必要なグッズはありません。")
+        save_json(GOODS_REVIEW_PATH, [])
         return
-    os.makedirs(GOODS_REVIEW_DIR, exist_ok=True)
     index = []
-    for u, st in todo[:15]:
-        files = []
-        for k, (iu, mime, data) in enumerate(download_images(st.get("images") or [])):
-            ext = {"image/png": "png", "image/webp": "webp", "image/gif": "gif"}.get(mime, "jpg")
-            name = f"{st['id']}_{k + 1}.{ext}"
-            with open(os.path.join(GOODS_REVIEW_DIR, name), "wb") as fp:
-                fp.write(data)
-            files.append(name)
+    for u, st in todo[:20]:
+        price_lines = [l for l in (st.get("body") or "").splitlines() if re.search(r"円|[¥￥]", l)][:40]
         index.append({"url": u, "hash": st.get("hash"), "group": st.get("group"), "title": st.get("title"),
-                      "postedDate": st.get("postedDate"), "items": st.get("items"), "body": st.get("body", ""), "imageFiles": files})
-    save_json(os.path.join(GOODS_REVIEW_DIR, "index.json"), index)
+                      "postedDate": st.get("postedDate"), "items": st.get("items"), "priceLines": price_lines,
+                      "images": st.get("images") or []})
+    save_json(GOODS_REVIEW_PATH, index)
     print(f"見直し用にグッズのお知らせ {len(index)} 件を書き出しました。")
 
 
