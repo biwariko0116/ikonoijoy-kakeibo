@@ -2148,7 +2148,7 @@ def save_goods_doc(creds, base_url: str, url: str, st: dict):
         reviewed = fix.get("reviewedAt", "")
     doc = {"kind": "goods", "group": st["group"], "name": st["title"], "date": "", "postedDate": st.get("postedDate", ""),
            "sourceUrl": url, "items": items, "reviewedAt": reviewed}
-    patch_official_fields(creds, base_url, st["id"], doc)
+    upsert_official_event(creds, base_url, st["id"], doc)  # 丸ごと保存（新しいデータもすぐ束に入るように）
     st["applied"] = f"{st.get('hash')}|{reviewed}"
 
 
