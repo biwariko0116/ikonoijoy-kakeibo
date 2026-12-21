@@ -79,14 +79,6 @@ jobs:
           EXTRA_OPTIONS: ${{ inputs.options }}
         run: python fetch_events.py $EXTRA_OPTIONS
 
-      - name: グッズの見直し用データを一時的に置く（Claude が毎日見直す。公式の画像なので3日で消える置き場に置く）
-        if: always() && hashFiles('goods_review/index.json') != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: goods-review
-          path: goods_review/
-          retention-days: 3
-
       - name: 秘密鍵を消す
         if: always()
         run: rm -f serviceAccountKey.json
@@ -98,14 +90,16 @@ jobs:
           path: "*.json"
           key: state-${{ github.run_id }}
 
-      - name: 動いた印を残す（1日1回。60日止まると自動実行が止まるのを防ぐ）
+      - name: 動いた印と、グッズの見直し待ちの一覧を残す（60日止まると自動実行が止まるのを防ぐ・Claude が毎日見直す）
         if: always()
         run: |
           date +%Y-%m-%d > last_run.txt
-          if ! git diff --quiet -- last_run.txt 2>/dev/null || [ -z "$(git ls-files last_run.txt)" ]; then
+          touch goods_review.txt
+          git add last_run.txt goods_review.txt
+          if ! git diff --cached --quiet; then
             git config user.name "github-actions[bot]"
             git config user.email "41898299+github-actions[bot]@users.noreply.github.com"
-            git add last_run.txt
             git commit -m "自動更新 $(date +%Y-%m-%d)"
+            git pull --rebase origin collector || true
             git push origin HEAD:collector
           fi
