@@ -1,0 +1,897 @@
+[
+ {
+  "url": "https://equal-love.jp/news/detail/12567",
+  "hash": "0c29713a585b4ee6",
+  "group": "＝LOVE",
+  "title": "＝LOVE in TOKYO DOME「全ては＝LOVE」グッズ事前販売追加受付のお知らせ",
+  "postedDate": "2026-12-17",
+  "items": [
+   {
+    "name": "=LOVE DOME LIVE PHOTO BOOK",
+    "price": 3500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE Official Fan Light",
+    "price": 6800,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE Official Fan Light 個別カスタムパーツ",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE Official Fan Light 個別ペンライトアクセサリー",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE Tシャツ",
+    "price": 4000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE フォトTシャツ",
+    "price": 4000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE 個別マフラータオル",
+    "price": 2900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE グループマフラータオル",
+    "price": 2900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE 個別ビッグうちわ",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "アクリルスタンドキーホルダー（STADIUM LIVE衣装）",
+    "price": 1600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "アクリルスタンドキーホルダー（STADIUM LIVE衣装②）",
+    "price": 1600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "ランダム缶バッジ（STADIUM LIVE衣装）",
+    "price": 600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE コーデュロイキャップ",
+    "price": 4000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE ジップパーカー",
+    "price": 7600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE ロゴキーホルダー",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   }
+  ],
+  "priceLines": [
+   "＝LOVE in TOKYO DOME「全ては＝LOVE」グッズを15,000円以上お買い上げの方に、事前配送・事前販売限定のミニフォトカードを1枚プレゼントいたします！"
+  ],
+  "images": [
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/c55a76a8496b3e16dd9c795942e721fb.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/cb80fd59fca3f18a43c72965dccf3314.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/0ea9c3bfdd334bcdc03b568e797cd78d.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/976bad48644b6d51c8135ed2a27df107.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/88b1c474a3c745dd4b31836e821685a0.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/f3c7efe7c817e66fe39c58ce277a05d8.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/4408742270b19b6b9baa5f4661d3a537.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/d4e3c211cc057efb36856566779e6cc5.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/b30b455ce9f2d58af7a5438a39f4dd90.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/5a7881378eeb3205d48ad58fe3abf7a7.jpg"
+  ]
+ },
+ {
+  "url": "https://equal-love.jp/news/detail/12499",
+  "hash": "118d704ac3a7b3e6",
+  "group": "＝LOVE",
+  "title": "＝LOVE in TOKYO DOME「全ては＝LOVE」グッズ事前配送ラインナップのお知らせ",
+  "postedDate": "2026-11-24",
+  "items": [
+   {
+    "name": "=LOVE DOME LIVE PHOTO BOOK",
+    "price": 3500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE Official Fan Light",
+    "price": 6800,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE Official Fan Light 個別カスタムパーツ",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE Official Fan Light 個別ペンライトアクセサリー",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE Tシャツ",
+    "price": 4000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE フォトTシャツ",
+    "price": 4000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE 個別マフラータオル",
+    "price": 2900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE グループマフラータオル",
+    "price": 2900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE 個別ビッグうちわ",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "アクリルスタンドキーホルダー (STADIUM LIVE衣装)",
+    "price": 1600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "アクリルスタンドキーホルダー (STADIUM LIVE衣装②)",
+    "price": 1600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "ランダム缶バッジ (STADIUM LIVE衣装)",
+    "price": 600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE コーデュロイキャップ",
+    "price": 4000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE ジップパーカー",
+    "price": 7600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE ロゴキーホルダー",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   }
+  ],
+  "priceLines": [
+   "＝LOVE in TOKYO DOME「全ては＝LOVE」グッズを15,000円以上お買い上げの方に、事前配送・事前販売限定のミニフォトカード(全1種)を1枚プレゼントいたします！"
+  ],
+  "images": [
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/20fa6e03b93fc40a189da0f71360e05d.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/40ad6b80a217a23a5efbcf3f84efd039.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/d45227a3ae0310ccaaa0fee6b469e911.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/b2e3bf6a86974988d24baa08b3e4ee64.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/f80850c21cd7b770e47d7d730bf328a6.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/477756b234228d8c7f944b70cfbce76f.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/df22f069c70144365dd2a7e63236df4a.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/6834cfd586f0302b3cc02b87c13efce8.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/7b3d3d3c37618c7fc55dd92ebf6e8ba1.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/292af4bc87dc9549cbd7bf3a0b33b476.jpg"
+  ]
+ },
+ {
+  "url": "https://equal-love.jp/news/detail/12498",
+  "hash": "20d4678836f238bc",
+  "group": "＝LOVE",
+  "title": "＝LOVE in TOKYO DOME「全ては＝LOVE」事前販売グッズラインナップのお知らせ",
+  "postedDate": "2026-11-24",
+  "items": [
+   {
+    "name": "=LOVE DOME LIVE PHOTO BOOK",
+    "price": 3500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE Official Fan Light",
+    "price": 6800,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE Official Fan Light 個別カスタムパーツ",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE Official Fan Light 個別ペンライトアクセサリー",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE Tシャツ",
+    "price": 4000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE フォトTシャツ",
+    "price": 4000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE 個別マフラータオル",
+    "price": 2900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE グループマフラータオル",
+    "price": 2900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE 個別ビッグうちわ",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "アクリルスタンドキーホルダー（STADIUM LIVE衣装）",
+    "price": 1600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "アクリルスタンドキーホルダー（STADIUM LIVE衣装②）",
+    "price": 1600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "ランダム缶バッジ（STADIUM LIVE衣装）",
+    "price": 600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE コーデュロイキャップ",
+    "price": 4000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE ジップパーカー",
+    "price": 7600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "=LOVE DOME LIVE ロゴキーホルダー",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   }
+  ],
+  "priceLines": [
+   "＝LOVE in TOKYO DOME「全ては＝LOVE」グッズを15,000円以上お買い上げの方に、事前配送・事前販売限定のミニフォトカード(全1種)を1枚プレゼントいたします！"
+  ],
+  "images": [
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/36d4b2b803459ba7e4dc06bb36b036af.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/401ac8f59eb7c7bfa963f14ed2c05a29.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/a1156f39811b68de3b07e7b2faf8dbd5.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/92d0f88e0bd8558f5838f92971da6125.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/4a624d831a5cb856e49ca967a162295c.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/ca85790b39b0e971bb77c974a3e51e9a.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/0a50704f2963c75225718801f1698346.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/9d772bc16a02f944329f7b67dea89f22.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/4568d3c6e28a1f8aeb2a3243d6f448bf.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/equallove/contents/information/d97659bfee94a6a8f41e34690ef729b2.jpg"
+  ]
+ },
+ {
+  "url": "https://equal-love.jp/news/detail/12480",
+  "hash": "f1bde09f322c098f",
+  "group": "＝LOVE",
+  "title": "＝LOVE in TOKYO DOME「全ては＝LOVE」グッズ事前配送のお知らせ",
+  "postedDate": "2026-11-20",
+  "items": [],
+  "priceLines": [
+   "＝LOVE in TOKYO DOME「全ては＝LOVE」グッズを15,000円以上お買い上げの方に、事前配送・事前販売限定のミニフォトカードを1枚プレゼントいたします！"
+  ],
+  "images": []
+ },
+ {
+  "url": "https://not-equal-me.jp/news/detail/8396",
+  "hash": "8a9aaad248d3cb07",
+  "group": "≠ME",
+  "title": "≪物販情報≫≠ME GRAND CONCERT",
+  "postedDate": "2026-12-10",
+  "items": [
+   {
+    "name": "≠ME GRAND CONCERT生写真セット（アリーナツアー2026衣装）",
+    "price": 1200,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≠ME GRAND CONCERT Tシャツ",
+    "price": 4000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≠ME GRAND CONCERT ロゴキーホルダー",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≠ME GRAND CONCERT マフラータオル",
+    "price": 2900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≠ME GRAND CONCERT 個別ビッグうちわ",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "アクリルスタンドキーホルダー（アリーナツアー2026衣装）",
+    "price": 1600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "ランダム缶バッジ（アリーナツアー2026衣装）",
+    "price": 600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≠ME GRAND CONCERT 個別ペンライトフィルム",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≠ME 折りたたみエコバッグ",
+    "price": 2800,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≠ME 手持ちバルーン",
+    "price": 1000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≠ME まえがみクリップ",
+    "price": 1300,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≠ME うちわアクセサリー",
+    "price": 2000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≠ME 公式ペンライト2026",
+    "price": 3700,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "ペンライト交換用電池 単4乾電池×3本",
+    "price": 200,
+    "from": "image",
+    "check": ""
+   }
+  ],
+  "priceLines": [],
+  "images": [
+   "http://aop-emtg-jp.s3.amazonaws.com/prod/public/notequalme/contents/information/e65e7b7a559167864b947a6f6306028b.jpg",
+   "http://aop-emtg-jp.s3.amazonaws.com/prod/public/notequalme/contents/information/0b6db2ae4cc6a631c0a78a6aeb07ad26.jpg",
+   "http://aop-emtg-jp.s3.amazonaws.com/prod/public/notequalme/contents/information/184c8089b8b3412f58a205a2c4142a9e.jpg",
+   "http://aop-emtg-jp.s3.amazonaws.com/prod/public/notequalme/contents/information/95794ce96dbd5b5fff2844c04a48b393.jpg"
+  ]
+ },
+ {
+  "url": "https://nearly-equal-joy.jp/news/detail/4240",
+  "hash": "a93b3b4458c188e0",
+  "group": "≒JOY",
+  "title": "【FC会員限定】新グッズ発売！",
+  "postedDate": "2026-12-17",
+  "items": [
+   {
+    "name": "【FC限定】≒JOY 個別スクエアトートバッグ",
+    "price": 4800,
+    "from": "image",
+    "check": ""
+   }
+  ],
+  "priceLines": [],
+  "images": [
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/43708b6c899217f0e2d261cdd03604c4.jpg"
+  ]
+ },
+ {
+  "url": "https://nearly-equal-joy.jp/news/detail/4227",
+  "hash": "6651ed16615134ee",
+  "group": "≒JOY",
+  "title": "≪物販情報≫≒JOY 全国ツアー2026「この夏 全部 全部 僕にください」東京公演",
+  "postedDate": "2026-12-11",
+  "items": [
+   {
+    "name": "アクリルスタンドキーホルダー（4周年コンサート衣装②）",
+    "price": 1600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 ご当地ラバーバンド（東京）",
+    "price": 1000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "ランダム缶バッジ（4周年コンサート衣装②）",
+    "price": 600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 個別うきわキーホルダー",
+    "price": 1800,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 アルバム風ノート",
+    "price": 2600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY ペンケース",
+    "price": 1300,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 Tシャツ",
+    "price": 4000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 個別マフラータオル",
+    "price": 2900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "衣装モチーフビーズストラップ（「サマーツインテール」衣装）",
+    "price": 1400,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 個別ビッグうちわ",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 ロゴキーホルダー",
+    "price": 1900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "アクリルスタンドキーホルダー（4周年コンサート衣装）",
+    "price": 1600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "ランダム缶バッジ（4周年コンサート衣装）",
+    "price": 600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 個別ペンライトフィルム",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY クリアボトル",
+    "price": 2200,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY タオル&ドリンクホルダー",
+    "price": 1800,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY ジップパーカー",
+    "price": 6900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY タトゥーシール",
+    "price": 2000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY スクエアトートバッグ2026",
+    "price": 3900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY トランクベルト",
+    "price": 2400,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY フォンタブ&ショルダーストラップ",
+    "price": 2500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY まえがみクリップ",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY バングルライト",
+    "price": 2200,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 公式ペンライト2026",
+    "price": 3700,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "ペンライト交換用電池",
+    "price": 200,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY ミニくじ vol.2",
+    "price": 800,
+    "from": "image",
+    "check": ""
+   }
+  ],
+  "priceLines": [],
+  "images": [
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/9b6ce7f84e375b4a113074773a2f1382.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/efd16050a56f1bc7cfc11065793e2687.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/ec241f84a9c714e75d904c65747b007a.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/0290cfcca3583064cde24b0f29986226.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/d0aa5c4a558f472673310ea6a1d8f608.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/182d74a83ffe589c945e6d643555ae16.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/d9df79baaccd8a5f9cb3df8ef24161dd.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/c32df67dc419c280823b9a89a86b5232.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/1688243fdb9f09bc8235bb6090572075.jpg"
+  ]
+ },
+ {
+  "url": "https://nearly-equal-joy.jp/news/detail/4215",
+  "hash": "fbb4ea9b8c0b2209",
+  "group": "≒JOY",
+  "title": "≪物販情報≫12月12日(土)ツーショット撮影会",
+  "postedDate": "2026-12-10",
+  "items": [
+   {
+    "name": "生写真セット(「サマーツインテール」ジャケット衣装)",
+    "price": 1200,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "生写真セット(アーティストコラボ せきやゆりえ)",
+    "price": 1600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY ミニフォトカード Vol.5",
+    "price": 500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY ミニくじ",
+    "price": 800,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "アクリルスタンドキーホルダー(「サマーツインテール」衣装)",
+    "price": 1600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY ランダムクリアファイル2025",
+    "price": 700,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY ミニスクエアトートキーホルダー",
+    "price": 1900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY キャンディキーホルダー",
+    "price": 1600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 手持ちバルーン",
+    "price": 1000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY ペットボトルホルダー",
+    "price": 1800,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY ロゴモチーフキーホルダー",
+    "price": 2600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY ネームプレートバッジ2026",
+    "price": 1900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY ネックストラップ2026",
+    "price": 1800,
+    "from": "image",
+    "check": ""
+   }
+  ],
+  "priceLines": [],
+  "images": [
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/076b0343cb2ba3baeb8602696781ceed.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/92bf009346d1f98b8c79ad2b6d922d91.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/2667bc89e5e02c938894fa3f77865997.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/a46ddc67ca8bc973f85acc48167fcd78.jpg"
+  ]
+ },
+ {
+  "url": "https://nearly-equal-joy.jp/news/detail/4138",
+  "hash": "99622712d4941aaf",
+  "group": "≒JOY",
+  "title": "≪物販情報≫≒JOY 全国ツアー2026「この夏 全部 全部 僕にください」香川公演",
+  "postedDate": "2026-11-23",
+  "items": [
+   {
+    "name": "≒JOY 全国ツアー2026生写真セット(4周年コンサート衣装)",
+    "price": 1200,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 Tシャツ",
+    "price": 4000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 ご当地ステッカーセット(香川)",
+    "price": 1400,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 個別マフラータオル",
+    "price": 2900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 ご当地ラバーバンド(香川)",
+    "price": 1000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 個別ビッグうちわ",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 ロゴキーホルダー",
+    "price": 1900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "アクリルスタンドキーホルダー(4周年コンサート衣装)",
+    "price": 1600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "衣装モチーフ ビーズストラップ(「サマーツインテール」衣装)",
+    "price": 1400,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "ランダム缶バッジ(4周年コンサート衣装)",
+    "price": 600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 個別ペンライトフィルム",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY クリアボトル",
+    "price": 2200,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY タオル&ドリンクホルダー",
+    "price": 1800,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY タトゥーシール",
+    "price": 2000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY スクエアトートバッグ2026",
+    "price": 3900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY トランクベルト",
+    "price": 2400,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY フォンタブ&ショルダー ストラップ",
+    "price": 2500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY まえがみクリップ",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY バングルライト",
+    "price": 2200,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 公式ペンライト2026",
+    "price": 3700,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "ペンライト交換用電池 単4乾電池×3本",
+    "price": 200,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY ミニくじ vol.2",
+    "price": 800,
+    "from": "image",
+    "check": ""
+   }
+  ],
+  "priceLines": [],
+  "images": [
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/b4c1bca074797731ee8bead3f636ccc7.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/2cb670de67c3060a2af4f54bd0aa01eb.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/4ef3d7e1f0cfb79a8f7ae0f0f67d7f1d.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/5f95326abbb19065e34a4857a161503d.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/6fbfb5d0ee49b850b53846ae43ada1db.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/d1fd32c9c395c8de6183deb6d03decdd.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/0f1e11b3f0099ec0f4043472cd1eebab.jpg"
+  ]
+ }
+]
