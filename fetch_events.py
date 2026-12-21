@@ -3411,6 +3411,17 @@ def main():
     if "--reports" in sys.argv:
         return
 
+    # python fetch_events.py --goods-dump
+    # → 読んだグッズの一覧（商品名・値段・画像のURL・本文）を表示するだけ（見直し用）
+    if "--goods-dump" in sys.argv:
+        for u, st in load_json(GOODS_STATE_PATH, {}).items():
+            print(f"===== [{st.get('group')}] {st.get('title')} {st.get('postedDate')} {u}")
+            print("  画像: " + " ".join(st.get("images") or []))
+            for x in st.get("items") or []:
+                print(f"  - {x.get('name')} / {x.get('price')}円 / {x.get('from')} / {'要確認' if x.get('check') else ''}")
+            print("  本文: " + (st.get("body") or "")[:2500].replace("\n", " / "))
+        return
+
     # python fetch_events.py --goods-backfill
     # → これまでのグッズ販売のお知らせ（各グループの新しい方から60記事の中）を読んで、グッズの一覧に入れる
     if "--goods-backfill" in sys.argv:
