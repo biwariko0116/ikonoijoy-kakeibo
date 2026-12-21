@@ -606,7 +606,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
               <label for="expCategory">カテゴリ</label>
               <select id="expCategory">
                 <option value="チケット・公演">チケット・公演</option>
-                <option value="CD・グッズ・生写真">CD・グッズ・生写真</option>
+                <option value="CD・グッズ・生写真">CD・Blu-ray・DVD</option>
+                <option value="グッズ・生写真">グッズ・生写真</option>
                 <option value="遠征（交通・宿泊）">遠征（交通・宿泊）</option>
                 <option value="FC・配信・その他">FC・配信・その他</option>
               </select>
@@ -1057,7 +1058,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
           <li>支出はメンバーごとに記録できます。何人かの分をまとめて買ったときは「メンバーを追加して分ける」を押してください。特定のメンバーでない出費は「箱推し・グループ全体」を選んでください。</li>
           <li>ファンクラブ会費などは「固定費」に登録すると、毎月自動で合計に入ります。</li>
           <li>お話し会などは、自分の予定に「部を追加」すると、部ごとに時間とメンバーを残せます。</li>
-          <li>CDを買ったら、カテゴリで「CD・グッズ・生写真」を選び、シングルと枚数を入れてください。家計簿の「CDの応募券」に、あと何口応募できるかが出ます。</li>
+          <li>CDを買ったら、カテゴリで「CD・Blu-ray・DVD」を選び、シングルと枚数を入れてください。家計簿の「CDの応募券」に、あと何口応募できるかが出ます。</li>
           <li>公式予定は自動収集スクリプトから反映されます。出演メンバーがわかった予定は、メンバーで絞り込めます。</li>
         </ol>
       </div>
@@ -1507,7 +1508,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     // ===== 新しい版のお知らせ =====
     // スマホは前に読んだページを使い回すことがあるので、小さな version.txt だけを毎回取りにいき、
     // この画面の版と違えば「新しい版があります」を出す（version.txt は公開のたびに書きかえる）
-    const APP_VERSION = "20261221-064800";
+    const APP_VERSION = "20261221-074450";
     let lastUpdCheck = 0;
     async function checkUpdate() {
       if (Date.now() - lastUpdCheck < 10 * 60 * 1000) return;
@@ -2161,7 +2162,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       $("expAmount").value = "";
       $("expCdTypeSel").value = "";
       $("expDate").value = x.date || "";
-      $("expCategory").value = x.category;
+      $("expCategory").value = x.category; updateGoodsLabel();
       updateExpCd();
       const cd = cds.find((c) => c.id === x.cdId);
       $("expCd").value = cd ? cd.id : "";
@@ -2747,12 +2748,19 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       return list;
     }
 
-    const isCdCategory = () => $("expCategory").value === "CD・グッズ・生写真";
+    const isCdCategory = () => $("expCategory").value === "CD・グッズ・生写真"; // 画面では「CD・Blu-ray・DVD」（前の記録と同じ値のまま）
+    const isGoodsCategory = () => $("expCategory").value === "グッズ・生写真";
+    // グッズを選んでいるときは、入力欄を「グッズ名」にして、公式のグッズが候補に出ることを知らせる
+    function updateGoodsLabel() {
+      const g = isGoodsCategory();
+      document.querySelector('label[for="expTitle"]').textContent = g ? "グッズ名（打つと公式のグッズが出ます）" : "内容・メモ";
+      $("expTitle").placeholder = g ? "例：ペンライト、マフラータオル" : "例：ツアーチケット代、生写真セット";
+    }
 
     function updateExpCd() {
       const sel = $("expCd"), prev = sel.value;
       sel.innerHTML = "";
-      sel.add(new Option("選ばない（グッズ・生写真など）", ""));
+      sel.add(new Option("選ばない（その他）", ""));
       // 今応募できるシングルを先に出す
       const isOver = (c) => c.courses.every(courseClosed);
       const choices = cdChoices();
@@ -3071,7 +3079,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       renderLivePicker();
       $("expSeatHint").textContent = !ev ? "" : !prices.length
         ? (/発売記念/.test(ev.title)
-          ? "CDの応募券で当たるライブです（チケット代はかかりません）。CDの代金は「CD・グッズ・生写真」で記録し、応募は「CDの応募券」に残せます。"
+          ? "CDの応募券で当たるライブです（チケット代はかかりません）。CDの代金は「CD・Blu-ray・DVD」で記録し、応募は「CDの応募券」に残せます。"
           : "この公演のチケット代はまだ見つかっていません。1枚の値段を入れてください。")
         : prices.length > 1 ? ($("expSeat").value ? "席の種類が違うときは選び直してください。" : "席の種類を選ぶと、金額が入ります。") : "";
       liveAmount();
@@ -3215,7 +3223,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       const words = String(q || "").normalize("NFKC").toLowerCase().split(/[\s　]+/).filter(Boolean).map(gsNorm);
       const hit = (text) => words.every((w) => gsNorm(text).includes(w));
       const official = [], seenOfficial = new Set();
-      if (isCdCategory() && !$("expCd").value) {
+      if (isGoodsCategory()) {
         const docs = goodsInfos.slice().sort((a, b) => String(b.postedDate || b.date || "").localeCompare(String(a.postedDate || a.date || "")));
         for (const d of docs) {
           for (const it of d.items) {
@@ -3271,6 +3279,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       $("goodsSug").hidden = true;
     });
     $("expCategory").addEventListener("change", updateExpCd);
+    $("expCategory").addEventListener("change", updateGoodsLabel);
     $("expCategory").addEventListener("change", () => { updateExpLive(); if (isLiveCategory()) loadLiveArchive(); });
     // 応募券入りの枚数は、自分で変えるまでは買った枚数と同じにしておく
     $("expCdDiscs").addEventListener("input", () => {
@@ -3471,7 +3480,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         over.forEach((cd) => box.appendChild(cdItem(cd, false)));
         wrap.appendChild(box);
       }
-      if (!cds.length) wrap.innerHTML = `<p class="hint">まだ記録はありません。カテゴリで「CD・グッズ・生写真」を選ぶと、シングルを選べます。</p>`;
+      if (!cds.length) wrap.innerHTML = `<p class="hint">まだ記録はありません。カテゴリで「CD・Blu-ray・DVD」を選ぶと、シングルを選べます。</p>`;
     }
 
     let cdSorting = false; // 順番を入れ替えている途中か
@@ -3733,7 +3742,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     }
 
     // 履歴に出す、カテゴリの短い名前
-    const CATEGORY_SHORT = { "チケット・公演": "チケット", "CD・グッズ・生写真": "CD・グッズ", "遠征（交通・宿泊）": "遠征", "FC・配信・その他": "FC・その他" };
+    const CATEGORY_SHORT = { "チケット・公演": "チケット", "CD・グッズ・生写真": "CD・円盤", "グッズ・生写真": "グッズ", "遠征（交通・宿泊）": "遠征", "FC・配信・その他": "FC・その他" };
 
     // ===== 推し活合計（月ごと・年間） =====
     let sumMode = "month";                                          // "month" か "year"
