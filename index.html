@@ -380,7 +380,10 @@
     .msg-error { color: #c0392b; font-size: 0.85rem; font-weight: 600; }
     .msg-error:empty { display: none; }
     /* グッズ名の候補（公式の一覧と、前に入れたもの） */
-    .gs-list { border: 1px solid var(--line); border-radius: 12px; margin-top: 6px; background: #fff; max-height: 320px; overflow-y: auto; box-shadow: 0 6px 18px rgba(40,20,50,.08); }
+    .gs-list { border: 1px solid var(--line); border-radius: 12px; margin-top: 6px; background: #fff; max-height: 55vh; overflow-y: auto; box-shadow: 0 6px 18px rgba(40,20,50,.08); }
+    .gs-chips { display: flex; gap: 6px; padding: 10px 12px 4px; flex-wrap: wrap; }
+    .gs-chip { padding: 5px 12px !important; font-size: 13px !important; min-height: 0; border-radius: 999px !important; background: var(--field, #f3f1f5) !important; color: var(--ink) !important; border: 1px solid transparent !important; box-shadow: none !important; font-weight: 500; }
+    .gs-chip[aria-pressed="true"] { background: var(--accent) !important; color: #fff !important; font-weight: 700; }
     .gs-head { font-size: 12px; color: var(--muted); padding: 8px 12px 2px; font-weight: 600; }
     .gs-row { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--line); }
     .gs-head + .gs-row { border-top: none; }
@@ -1508,7 +1511,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     // ===== 新しい版のお知らせ =====
     // スマホは前に読んだページを使い回すことがあるので、小さな version.txt だけを毎回取りにいき、
     // この画面の版と違えば「新しい版があります」を出す（version.txt は公開のたびに書きかえる）
-    const APP_VERSION = "20261221-074450";
+    const APP_VERSION = "20261221-075001";
     let lastUpdCheck = 0;
     async function checkUpdate() {
       if (Date.now() - lastUpdCheck < 10 * 60 * 1000) return;
@@ -3224,10 +3227,12 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       const hit = (text) => words.every((w) => gsNorm(text).includes(w));
       const official = [], seenOfficial = new Set();
       if (isGoodsCategory()) {
+        const want = gsGroup();
         const docs = goodsInfos.slice().sort((a, b) => String(b.postedDate || b.date || "").localeCompare(String(a.postedDate || a.date || "")));
         for (const d of docs) {
           for (const it of d.items) {
             if (!it || !it.name) continue;
+            if (want && d.group !== want) continue;
             if (words.length && !hit(`${it.name} ${d.name || ""} ${d.group || ""}`)) continue;
             const ok = `${d.group}|${gsNorm(it.name)}|${Number(it.price) || 0}`;
             if (seenOfficial.has(ok)) continue; // 事前販売・会場販売など、同じ商品が別のお知らせにも出ているとき
@@ -3244,22 +3249,29 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
         if (seen.has(k)) continue;
         seen.add(k);
         if (words.length && !hit(x.title)) continue;
+        if (isGoodsCategory() && gsGroup() && !splitsOf(x).some((r) => r.group === gsGroup())) continue;
         mine.push({ name: x.title, price: Number(x.amount) || 0, group: x.group || "", note: `前に入れた日 ${String(x.date || "").replace(/-/g, "/")}`, url: "" });
       }
-      return { official: official.slice(0, words.length ? 12 : 8), mine: mine.slice(0, 6) };
+      return { official: official.slice(0, 80), mine: mine.slice(0, 15) };
     }
     let gsData = [];
+    // グループで絞る（全部・＝LOVE・≠ME・≒JOY）。選んだものは覚えておく
+    const gsGroup = () => { try { return localStorage.getItem("oshi_goodsGroup") || ""; } catch (e) { return ""; } };
+    const gsSetGroup = (g) => { try { localStorage.setItem("oshi_goodsGroup", g); } catch (e) { /* 覚えられなくても使える */ } };
     function renderGoodsSug() {
       const box = $("goodsSug");
       if (document.activeElement !== $("expTitle")) { box.hidden = true; return; }
       const { official, mine } = goodsCandidates($("expTitle").value);
       gsData = [...official, ...mine];
-      if (!gsData.length) { box.hidden = true; return; }
+      const chips = isGoodsCategory() && goodsInfos.length
+        ? `<div class="gs-chips" role="group" aria-label="グループで絞り込み">` + [["", "全部"], ["＝LOVE", "イコラブ"], ["≠ME", "ノイミー"], ["≒JOY", "ニアジョイ"]]
+          .map(([g, n]) => `<button type="button" class="gs-chip" data-g="${g}" aria-pressed="${gsGroup() === g}">${n}</button>`).join("") + `</div>` : "";
+      if (!gsData.length && !chips) { box.hidden = true; return; }
       const row = (c, i) => `<div class="gs-row"><button type="button" class="gs-item" role="option" data-i="${i}">`
         + `<span class="gs-name">${escapeHtml(c.name)}${c.check ? '<span class="gs-check">値段は要確認</span>' : ""}<small>${escapeHtml(c.note)}</small></span>`
         + `<span class="gs-price">${c.price ? c.price.toLocaleString() + "円" : ""}</span></button>`
         + (c.url ? `<a class="gs-link" href="${escapeHtml(c.url)}" target="_blank" rel="noopener">公式</a>` : "") + `</div>`;
-      box.innerHTML = (official.length ? `<div class="gs-head">公式のグッズ</div>` + official.map((c, i) => row(c, i)).join("") : "")
+      box.innerHTML = chips + (!official.length && chips ? `<div class="gs-head">このグループの公式のグッズはまだありません</div>` : "") + (official.length ? `<div class="gs-head">公式のグッズ</div>` + official.map((c, i) => row(c, i)).join("") : "")
         + (mine.length ? `<div class="gs-head">前に入れたもの</div>` + mine.map((c, i) => row(c, official.length + i)).join("") : "");
       box.hidden = false;
     }
@@ -3267,8 +3279,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     $("expTitle").addEventListener("input", renderGoodsSug);
     $("expTitle").addEventListener("keydown", (e) => { if (e.key === "Escape") $("goodsSug").hidden = true; });
     $("expTitle").addEventListener("blur", () => setTimeout(() => { if (!$("goodsSug").contains(document.activeElement)) $("goodsSug").hidden = true; }, 200));
-    $("goodsSug").addEventListener("pointerdown", (e) => { if (e.target.closest(".gs-item")) e.preventDefault(); }); // 入力欄から離れて閉じないように
+    $("goodsSug").addEventListener("pointerdown", (e) => { if (e.target.closest(".gs-item, .gs-chip")) e.preventDefault(); }); // 入力欄から離れて閉じないように
     $("goodsSug").addEventListener("click", (e) => {
+      const chip = e.target.closest(".gs-chip");
+      if (chip) { gsSetGroup(chip.dataset.g); $("expTitle").focus(); renderGoodsSug(); return; }
       const b = e.target.closest(".gs-item");
       if (!b) return;
       const c = gsData[Number(b.dataset.i)];
