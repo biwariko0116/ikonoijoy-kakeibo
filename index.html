@@ -1507,7 +1507,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     // ===== 新しい版のお知らせ =====
     // スマホは前に読んだページを使い回すことがあるので、小さな version.txt だけを毎回取りにいき、
     // この画面の版と違えば「新しい版があります」を出す（version.txt は公開のたびに書きかえる）
-    const APP_VERSION = "20261221-062939";
+    const APP_VERSION = "20261221-064800";
     let lastUpdCheck = 0;
     async function checkUpdate() {
       if (Date.now() - lastUpdCheck < 10 * 60 * 1000) return;
@@ -3214,13 +3214,16 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     function goodsCandidates(q) {
       const words = String(q || "").normalize("NFKC").toLowerCase().split(/[\s　]+/).filter(Boolean).map(gsNorm);
       const hit = (text) => words.every((w) => gsNorm(text).includes(w));
-      const official = [];
+      const official = [], seenOfficial = new Set();
       if (isCdCategory() && !$("expCd").value) {
         const docs = goodsInfos.slice().sort((a, b) => String(b.postedDate || b.date || "").localeCompare(String(a.postedDate || a.date || "")));
         for (const d of docs) {
           for (const it of d.items) {
             if (!it || !it.name) continue;
             if (words.length && !hit(`${it.name} ${d.name || ""} ${d.group || ""}`)) continue;
+            const ok = `${d.group}|${gsNorm(it.name)}|${Number(it.price) || 0}`;
+            if (seenOfficial.has(ok)) continue; // 事前販売・会場販売など、同じ商品が別のお知らせにも出ているとき
+            seenOfficial.add(ok);
             official.push({ name: it.name, price: Number(it.price) || 0, group: d.group || "", note: `${d.group || ""} ${d.name || ""}`.trim(), url: d.sourceUrl || "", check: it.check === true || String(it.check) === "1" });
           }
         }
