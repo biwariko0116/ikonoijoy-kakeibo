@@ -12,7 +12,7 @@ on:
   workflow_dispatch:        # 「Run workflow」ボタンで手動でも動かせる
     inputs:
       options:
-        description: "追加のオプション（ふだんは空のまま。例：--check、--live-prices）"
+        description: "追加のオプション（ふだんは空のまま。例：--check、--live-prices、--goods-backfill）"
         required: false
         default: ""
 
@@ -78,6 +78,14 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           EXTRA_OPTIONS: ${{ inputs.options }}
         run: python fetch_events.py $EXTRA_OPTIONS
+
+      - name: グッズの見直し用データを一時的に置く（Claude が毎日見直す。公式の画像なので3日で消える置き場に置く）
+        if: always() && hashFiles('goods_review/index.json') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: goods-review
+          path: goods_review/
+          retention-days: 3
 
       - name: 秘密鍵を消す
         if: always()

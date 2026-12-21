@@ -379,6 +379,17 @@
     #toast.show { opacity: .95; }
     .msg-error { color: #c0392b; font-size: 0.85rem; font-weight: 600; }
     .msg-error:empty { display: none; }
+    /* グッズ名の候補（公式の一覧と、前に入れたもの） */
+    .gs-list { border: 1px solid var(--line); border-radius: 12px; margin-top: 6px; background: #fff; max-height: 320px; overflow-y: auto; box-shadow: 0 6px 18px rgba(40,20,50,.08); }
+    .gs-head { font-size: 12px; color: var(--muted); padding: 8px 12px 2px; font-weight: 600; }
+    .gs-row { display: flex; align-items: center; gap: 6px; border-top: 1px solid var(--line); }
+    .gs-head + .gs-row { border-top: none; }
+    .gs-item { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; text-align: left; background: transparent !important; color: var(--ink) !important; border: none !important; border-radius: 0 !important; padding: 9px 12px; box-shadow: none !important; font-weight: 400; }
+    .gs-name { flex: 1; min-width: 0; }
+    .gs-name small { display: block; color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .gs-price { font-weight: 700; white-space: nowrap; }
+    .gs-check { font-size: 10.5px; color: #a15c00; background: #fff3db; border-radius: 6px; padding: 1px 5px; margin-left: 4px; white-space: nowrap; }
+    .gs-link { font-size: 12px; padding: 0 12px 0 4px; white-space: nowrap; color: var(--accent); }
     .part-box { border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-bottom: 8px; background: #faf9fb; }
     .part-head { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; }
     .part-head > input { flex: 1 1 0; min-width: 0; }
@@ -690,7 +701,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
             </div>
             <div class="form-row">
               <label for="expTitle">内容・メモ</label>
-              <input type="text" id="expTitle" placeholder="例：ツアーチケット代、生写真セット" required />
+              <input type="text" id="expTitle" placeholder="例：ツアーチケット代、生写真セット" required autocomplete="off" aria-autocomplete="list" aria-controls="goodsSug" />
+              <div id="goodsSug" class="gs-list" role="listbox" hidden></div>
             </div>
             <div class="form-row">
               <label for="expAmount">金額（円）</label>
@@ -1383,6 +1395,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     const OTHER_TYPE = "__other";  // 種類の「その他（自分で書く）」
     let autoAmountVal = null;      // 自動で入れた金額（自分で金額を変えたら、もう自動では変えない）
     let cdCountPrev = "";          // 応募券入りの枚数を、自動で入れた値（"手入力" なら自分で入れた）
+    let goodsInfos = [];    // 公式のグッズ販売のお知らせから読んだ、グッズの名前と値段
     let videoInfos = [];    // 公式の発売のお知らせから読んだ、ライブBlu-ray・DVDの値段
     let cdPriceInfos = [];  // 公式の発売のお知らせから読んだ、CDの種類ごとの値段
     let cdInfos = [];     // 公式の記事から自動で見つかったシングル（コース・必要枚数・締切）
@@ -1494,7 +1507,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
     // ===== 新しい版のお知らせ =====
     // スマホは前に読んだページを使い回すことがあるので、小さな version.txt だけを毎回取りにいき、
     // この画面の版と違えば「新しい版があります」を出す（version.txt は公開のたびに書きかえる）
-    const APP_VERSION = "20261221-061921";
+    const APP_VERSION = "20261221-062939";
     let lastUpdCheck = 0;
     async function checkUpdate() {
       if (Date.now() - lastUpdCheck < 10 * 60 * 1000) return;
@@ -1633,7 +1646,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       cdPriceInfos = docs.filter((d) => d.kind === "cd" && d.name && Array.isArray(d.types) && d.types.length); // 値段だけ先にわかったシングルも
       updateExpCd();
       updateExpLive();
-      const all = docs.filter((d) => d.kind !== "cd" && d.kind !== "video");
+      goodsInfos = docs.filter((d) => d.kind === "goods" && Array.isArray(d.items) && d.items.length);
+      const all = docs.filter((d) => d.kind !== "cd" && d.kind !== "video" && d.kind !== "goods");
       // お知らせ（kind: news）と、前のバージョンで予定として保存されてしまったお知らせ
       // （特設サイト更新など。日付が間違っているので、日付は使わない）は、お知らせタブへ
       const isNews = (ev) => ev.kind === "news" || NOT_EVENT_TITLE_RE.test(ev.title || "");
@@ -3194,6 +3208,64 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--focus); bac
       // ≠MEのように種類で応募先が分かれるシングルは、どの種類の応募券かも合わせる
       if (t && t.pool && [...$("expCdPool").options].some((o) => o.value === t.pool)) $("expCdPool").value = t.pool;
       if (t === null && $("expCdTypeSel").value === OTHER_TYPE) $("expCdType").focus();
+    });
+    // ===== グッズ名の候補：公式の一覧（自動で読んだもの）と、前に入れたもの =====
+    const gsNorm = (t) => String(t || "").normalize("NFKC").toLowerCase().replace(/[\s　・\-ー〜~（）()【】「」『』]/g, "");
+    function goodsCandidates(q) {
+      const words = String(q || "").normalize("NFKC").toLowerCase().split(/[\s　]+/).filter(Boolean).map(gsNorm);
+      const hit = (text) => words.every((w) => gsNorm(text).includes(w));
+      const official = [];
+      if (isCdCategory() && !$("expCd").value) {
+        const docs = goodsInfos.slice().sort((a, b) => String(b.postedDate || b.date || "").localeCompare(String(a.postedDate || a.date || "")));
+        for (const d of docs) {
+          for (const it of d.items) {
+            if (!it || !it.name) continue;
+            if (words.length && !hit(`${it.name} ${d.name || ""} ${d.group || ""}`)) continue;
+            official.push({ name: it.name, price: Number(it.price) || 0, group: d.group || "", note: `${d.group || ""} ${d.name || ""}`.trim(), url: d.sourceUrl || "", check: it.check === true || String(it.check) === "1" });
+          }
+        }
+      }
+      const seen = new Set(), mine = [];
+      const cat = $("expCategory").value;
+      for (const x of expenses.slice().sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")))) {
+        if (x.kind || x.category !== cat || !x.title || x.cdId || x.videoId || x.liveId) continue;
+        const k = gsNorm(x.title);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        if (words.length && !hit(x.title)) continue;
+        mine.push({ name: x.title, price: Number(x.amount) || 0, group: x.group || "", note: `前に入れた日 ${String(x.date || "").replace(/-/g, "/")}`, url: "" });
+      }
+      return { official: official.slice(0, words.length ? 12 : 8), mine: mine.slice(0, 6) };
+    }
+    let gsData = [];
+    function renderGoodsSug() {
+      const box = $("goodsSug");
+      if (document.activeElement !== $("expTitle")) { box.hidden = true; return; }
+      const { official, mine } = goodsCandidates($("expTitle").value);
+      gsData = [...official, ...mine];
+      if (!gsData.length) { box.hidden = true; return; }
+      const row = (c, i) => `<div class="gs-row"><button type="button" class="gs-item" role="option" data-i="${i}">`
+        + `<span class="gs-name">${escapeHtml(c.name)}${c.check ? '<span class="gs-check">値段は要確認</span>' : ""}<small>${escapeHtml(c.note)}</small></span>`
+        + `<span class="gs-price">${c.price ? c.price.toLocaleString() + "円" : ""}</span></button>`
+        + (c.url ? `<a class="gs-link" href="${escapeHtml(c.url)}" target="_blank" rel="noopener">公式</a>` : "") + `</div>`;
+      box.innerHTML = (official.length ? `<div class="gs-head">公式のグッズ</div>` + official.map((c, i) => row(c, i)).join("") : "")
+        + (mine.length ? `<div class="gs-head">前に入れたもの</div>` + mine.map((c, i) => row(c, official.length + i)).join("") : "");
+      box.hidden = false;
+    }
+    $("expTitle").addEventListener("focus", renderGoodsSug);
+    $("expTitle").addEventListener("input", renderGoodsSug);
+    $("expTitle").addEventListener("keydown", (e) => { if (e.key === "Escape") $("goodsSug").hidden = true; });
+    $("expTitle").addEventListener("blur", () => setTimeout(() => { if (!$("goodsSug").contains(document.activeElement)) $("goodsSug").hidden = true; }, 200));
+    $("goodsSug").addEventListener("pointerdown", (e) => { if (e.target.closest(".gs-item")) e.preventDefault(); }); // 入力欄から離れて閉じないように
+    $("goodsSug").addEventListener("click", (e) => {
+      const b = e.target.closest(".gs-item");
+      if (!b) return;
+      const c = gsData[Number(b.dataset.i)];
+      if (!c) return;
+      $("expTitle").value = c.name;
+      if (c.price) { $("expAmount").value = c.price; $("expAmount").dispatchEvent(new Event("input", { bubbles: true })); }
+      if (c.group) expSplitter.suggestGroup(c.group);
+      $("goodsSug").hidden = true;
     });
     $("expCategory").addEventListener("change", updateExpCd);
     $("expCategory").addEventListener("change", () => { updateExpLive(); if (isLiveCategory()) loadLiveArchive(); });
