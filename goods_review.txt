@@ -893,5 +893,112 @@
    "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/d1fd32c9c395c8de6183deb6d03decdd.jpg",
    "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/0f1e11b3f0099ec0f4043472cd1eebab.jpg"
   ]
+ },
+ {
+  "url": "https://nearly-equal-joy.jp/news/detail/4262",
+  "hash": "ea7e1a65e156bcaa",
+  "group": "≒JOY",
+  "title": "≒JOY 全国ツアー2026「この夏 全部 全部 僕にください」グッズ通販サイトでの販売のお知らせ",
+  "postedDate": "2026-12-25",
+  "items": [
+   {
+    "name": "≒JOY 全国ツアー2026 Tシャツ",
+    "price": 4000,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 個別マフラータオル",
+    "price": 2900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "衣装モチーフビーズストラップ(「サマーツインテール」衣装)",
+    "price": 1400,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 個別ビッグうちわ",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 ロゴキーホルダー",
+    "price": 1900,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "アクリルスタンドキーホルダー(4周年コンサート衣装)",
+    "price": 1600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "ランダム缶バッジ(4周年コンサート衣装)",
+    "price": 600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 個別ペンライトフィルム",
+    "price": 1500,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY クリアボトル",
+    "price": 2200,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY タオル&ドリンクホルダー",
+    "price": 1800,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "アクリルスタンドキーホルダー(4周年コンサート衣装②)",
+    "price": 1600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "ランダム缶バッジ(4周年コンサート衣装②)",
+    "price": 600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 個別うきわキーホルダー",
+    "price": 1800,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY 全国ツアー2026 アルバム風ノート",
+    "price": 2600,
+    "from": "image",
+    "check": ""
+   },
+   {
+    "name": "≒JOY ペンケース",
+    "price": 1300,
+    "from": "image",
+    "check": ""
+   }
+  ],
+  "priceLines": [],
+  "images": [
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/e2db6133906f080987929bdd57c95f05.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/9f51cc2737925caf2155932c31dac83c.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/1b2407d65e907ef1cd180a9a81d3639c.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/e267480545671cd1c352162fdab676bf.jpg",
+   "https://aop-emtg-jp.s3.amazonaws.com/prod/public/yoani3rd/contents/information/df23782ae2efc76454f3c031c98cc546.jpg"
+  ]
  }
 ]
